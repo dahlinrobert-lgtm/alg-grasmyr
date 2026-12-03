@@ -36,6 +36,8 @@ jobs:
         run: python -m unittest tests.test_daily_statistics_snapshot -v
 
       - name: Capture Hörneåns ÄSO statistics
+        env:
+          DIAGNOSTICS_DIR: ${{ runner.temp }}/algdata-diagnostics
         run: |
           python scripts/daily_statistics_snapshot.py \
             --area-key hornean \
@@ -43,7 +45,17 @@ jobs:
             --afo-name "Sydöstra älgförvaltningsområdet" \
             --from-year "2020/2021" \
             --to-year "2026/2027" \
-            --boundary-mode current
+            --boundary-mode current \
+            --diagnostics-dir "$DIAGNOSTICS_DIR"
+
+      - name: Upload downloader diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: algdata-downloader-diagnostics-${{ github.run_id }}
+          path: ${{ runner.temp }}/algdata-diagnostics/
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Commit dated snapshot and change log
         run: |
