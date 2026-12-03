@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Create a dated, immutable snapshot of current Älgdata harvest statistics.
+"""Create a dated snapshot of cumulative Älgdata statistics for one management area.
 
-The existing portal downloader remains the source adapter. This wrapper stores
-its raw rendered CSV and metadata under a date/area path, and compares the new
-observation with the previous stored snapshot. It deliberately describes
-changes as changes in the portal's registered statistics, not as exact kill
-dates: reporting can be delayed and the portal report is cumulative by season.
+The portal report is aggregated over the requested hunting-season range. Each
+rendered row identifies a registered hunting area, not an individual season.
+Changes therefore compare stable registration numbers and must not interpret
+the Ja/Nej field "slutrapporterat" as a season key.
 """
 from __future__ import annotations
 
@@ -25,39 +24,49 @@ DOWNLOADER = ROOT / "scripts" / "download_statistics.py"
 
 
 def read_rows(path: Path) -> dict[str, dict[str, str]]:
+    """Read report rows keyed by the portal's stable registration number."""
     with path.open("r", encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle, delimiter=";")
-        rows = {}
-        for row in reader:
-            key = (
-                row.get("jaktsasong")
-                or row.get("Jaktsäsong")
-                or row.get("slutrapporterat")
-                or row.get("Slutrapporterat")
+        if not reader.fieldnames or "registreringsnummer" not in reader.fieldnames:
+            raise ValueError(
+                f"{path}: missing required registreringsnummer column; "
+                "the report rows identify registered hunting areas, not seasons"
             )
+        rows: dict[str, dict[str, str]] = {}
+        for line_number, row in enumerate(reader, start=2):
+            key = str(row.get("registreringsnummer") or "").strip()
             if not key:
-                raise ValueError(
-                    f"{path}: missing hunting-season value; expected jaktsasong or slutrapporterat"
-                )
+                raise ValueError(f"{path}: missing registreringsnummer at CSV line {line_number}")
             normalized = {str(k): str(v or "") for k, v in row.items() if k is not None}
-            normalized["jaktsasong"] = str(key).strip()
-            normalized.pop("slutrapporterat", None)
-            normalized.pop("Slutrapporterat", None)
-            if normalized["jaktsasong"] in rows:
-                raise ValueError(f"{path}: duplicate hunting season {normalized['jaktsasong']!r}")
-            rows[normalized["jaktsasong"]] = normalized
+            normalized["registreringsnummer"] = key
+            if key in rows:
+                raise ValueError(f"{path}: duplicate registreringsnummer {key!r}")
+            rows[key] = normalized
+        if not rows:
+            raise ValueError(f"{path}: CSV contains no registered hunting-area rows")
         return rows
 
 
-def compare(previous: dict[str, dict[str, str]], current: dict[str, dict[str, str]]) -> list[dict]:
+def compare(
+    previous: dict[str, dict[str, str]], current: dict[str, dict[str, str]]
+) -> list[dict]:
+    """Compare cumulative report values by stable hunting-area registration number."""
     changes = []
-    for season in sorted(set(previous) | set(current)):
-        old = previous.get(season)
-        new = current.get(season)
+    for record_key in sorted(set(previous) | set(current)):
+        old = previous.get(record_key)
+        new = current.get(record_key)
         if old is None:
-            changes.append({"season": season, "change": "new_season", "current": new})
+            changes.append({
+                "registreringsnummer": record_key,
+                "change": "new_record",
+                "current": new,
+            })
         elif new is None:
-            changes.append({"season": season, "change": "season_missing", "previous": old})
+            changes.append({
+                "registreringsnummer": record_key,
+                "change": "record_missing",
+                "previous": old,
+            })
         else:
             fields = {
                 field: {"previous": old.get(field, ""), "current": new.get(field, "")}
@@ -65,8 +74,33 @@ def compare(previous: dict[str, dict[str, str]], current: dict[str, dict[str, st
                 if old.get(field, "") != new.get(field, "")
             }
             if fields:
-                changes.append({"season": season, "change": "values_changed", "fields": fields})
+                changes.append({
+                    "registreringsnummer": record_key,
+                    "change": "values_changed",
+                    "fields": fields,
+                })
     return changes
+
+
+def write_create_only(path: Path, content: bytes) -> bool:
+    """Create a file once; allow an identical retry but never overwrite different data."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        if path.read_bytes() == content:
+            return False
+        raise RuntimeError(
+            f"Refusing to overwrite existing snapshot file with different content: {path}"
+        )
+    try:
+        with path.open("xb") as handle:
+            handle.write(content)
+    except FileExistsError:
+        if path.read_bytes() == content:
+            return False
+        raise RuntimeError(
+            f"Concurrent create produced different content; refusing overwrite: {path}"
+        )
+    return True
 
 
 def preserve_downloader_diagnostics(
@@ -196,15 +230,16 @@ def main() -> int:
             raise RuntimeError(
                 f"Älgdata report returned no data rows; diagnostics_dir={diagnostics_dir}"
             )
+
         raw_bytes = csv_files[0].read_bytes()
         digest = hashlib.sha256(raw_bytes).hexdigest()
-        dated_csv.write_bytes(raw_bytes)
+        # Validate the actual source CSV before any dated snapshot file is created.
+        current_rows = read_rows(csv_files[0])
 
     previous_files = sorted(
         p for p in out_dir.glob("*.csv") if p.name != dated_csv.name
     )
     previous_rows = read_rows(previous_files[-1]) if previous_files else {}
-    current_rows = read_rows(dated_csv)
     changes = compare(previous_rows, current_rows)
 
     metadata = {
@@ -224,20 +259,28 @@ def main() -> int:
         "warnings": warnings,
         "csv_file": dated_csv.name,
         "sha256": digest,
-        "season_count": len(current_rows),
+        "record_count": len(current_rows),
         "previous_snapshot": previous_files[-1].name if previous_files else None,
         "changes_since_previous_snapshot": changes,
+        "comparison_key": "registreringsnummer",
         "interpretation": (
-            "Changes are changes in the cumulative values registered in the portal. "
-            "They are not exact individual kill dates and may reflect delayed reporting."
+            "Rows identify registered hunting areas, not individual hunting seasons. "
+            "Changes compare cumulative values in the requested report range and are "
+            "not exact individual kill dates; reporting may be delayed."
         ),
     }
-    dated_json.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    metadata_bytes = (
+        json.dumps(metadata, ensure_ascii=False, indent=2) + "\n"
+    ).encode("utf-8")
+    # Identical same-day retries are idempotent. Different data for an existing
+    # date is retained as a failed run rather than overwriting the first snapshot.
+    write_create_only(dated_csv, raw_bytes)
+    write_create_only(dated_json, metadata_bytes)
     print(json.dumps({
         "snapshot_csv": str(dated_csv.relative_to(ROOT)),
         "snapshot_metadata": str(dated_json.relative_to(ROOT)),
         "sha256": digest,
-        "season_count": len(current_rows),
+        "record_count": len(current_rows),
         "changes_since_previous_snapshot": len(changes),
         "previous_snapshot": metadata["previous_snapshot"],
     }, ensure_ascii=False, indent=2))

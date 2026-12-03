@@ -8,41 +8,93 @@ from scripts.daily_statistics_snapshot import (
     compare,
     preserve_downloader_diagnostics,
     read_rows,
+    write_create_only,
 )
 
 
 class DailyStatisticsSnapshotTests(unittest.TestCase):
-    def test_legacy_slutrapporterat_is_used_as_season_key(self):
+    def test_rows_are_keyed_by_registration_number_not_slutrapporterat(self):
         with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "legacy.csv"
+            path = Path(tmp) / "report.csv"
             path.write_text(
                 "registreringsnummer;jaktomradesnamn;slutrapporterat;fallda_totalt\n"
-                "24-01-02-342-Ä;Hörneåns älgskötselområde;2026/2027;80\n",
+                "24-01-02-342-Ä;Hörneåns älgskötselområde;Ja;80\n"
+                "24-01-02-343-Ä;Grannområdets älgskötselområde;Nej;42\n",
                 encoding="utf-8-sig",
             )
             rows = read_rows(path)
-            self.assertEqual(list(rows), ["2026/2027"])
-            self.assertEqual(rows["2026/2027"]["jaktsasong"], "2026/2027")
-            self.assertNotIn("slutrapporterat", rows["2026/2027"])
+            self.assertEqual(set(rows), {"24-01-02-342-Ä", "24-01-02-343-Ä"})
+            self.assertEqual(rows["24-01-02-342-Ä"]["slutrapporterat"], "Ja")
+            self.assertEqual(rows["24-01-02-343-Ä"]["slutrapporterat"], "Nej")
 
-    def test_missing_season_column_does_not_fall_back_to_row_index(self):
+    def test_missing_registration_number_column_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "bad.csv"
             path.write_text(
-                "registreringsnummer;jaktomradesnamn;fallda_totalt\n"
-                "24-01-02-342-Ä;Hörneåns älgskötselområde;80\n",
+                "jaktomradesnamn;slutrapporterat;fallda_totalt\n"
+                "Hörneåns älgskötselområde;Ja;80\n",
                 encoding="utf-8-sig",
             )
-            with self.assertRaisesRegex(ValueError, "missing hunting-season value"):
+            with self.assertRaisesRegex(ValueError, "missing required registreringsnummer"):
                 read_rows(path)
 
-    def test_comparison_uses_stable_season_key(self):
-        previous = {"2026/2027": {"jaktsasong": "2026/2027", "fallda_totalt": "78"}}
-        current = {"2026/2027": {"jaktsasong": "2026/2027", "fallda_totalt": "80"}}
+    def test_missing_registration_number_value_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bad.csv"
+            path.write_text(
+                "registreringsnummer;jaktomradesnamn;slutrapporterat;fallda_totalt\n"
+                ";Hörneåns älgskötselområde;Ja;80\n",
+                encoding="utf-8-sig",
+            )
+            with self.assertRaisesRegex(ValueError, "missing registreringsnummer"):
+                read_rows(path)
+
+    def test_duplicate_registration_number_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "duplicate.csv"
+            path.write_text(
+                "registreringsnummer;jaktomradesnamn;slutrapporterat;fallda_totalt\n"
+                "24-01-02-342-Ä;Hörneåns älgskötselområde;Ja;80\n"
+                "24-01-02-342-Ä;Hörneåns älgskötselområde;Ja;81\n",
+                encoding="utf-8-sig",
+            )
+            with self.assertRaisesRegex(ValueError, "duplicate registreringsnummer"):
+                read_rows(path)
+
+    def test_comparison_uses_registration_number(self):
+        previous = {
+            "24-01-02-342-Ä": {
+                "registreringsnummer": "24-01-02-342-Ä",
+                "slutrapporterat": "Ja",
+                "fallda_totalt": "78",
+            }
+        }
+        current = {
+            "24-01-02-342-Ä": {
+                "registreringsnummer": "24-01-02-342-Ä",
+                "slutrapporterat": "Ja",
+                "fallda_totalt": "80",
+            }
+        }
         changes = compare(previous, current)
         self.assertEqual(len(changes), 1)
-        self.assertEqual(changes[0]["season"], "2026/2027")
+        self.assertEqual(changes[0]["registreringsnummer"], "24-01-02-342-Ä")
         self.assertEqual(changes[0]["change"], "values_changed")
+
+    def test_same_content_create_only_retry_is_idempotent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "snapshot.csv"
+            self.assertTrue(write_create_only(path, b"immutable data"))
+            self.assertFalse(write_create_only(path, b"immutable data"))
+            self.assertEqual(path.read_bytes(), b"immutable data")
+
+    def test_different_content_cannot_overwrite_existing_snapshot(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "snapshot.csv"
+            write_create_only(path, b"first snapshot")
+            with self.assertRaisesRegex(RuntimeError, "Refusing to overwrite"):
+                write_create_only(path, b"changed snapshot")
+            self.assertEqual(path.read_bytes(), b"first snapshot")
 
     def test_missing_csv_preserves_report_and_portal_error(self):
         with tempfile.TemporaryDirectory() as tmp:
