@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
-"""Create a dated snapshot of cumulative Älgdata statistics for one management area.
+"""Create dated snapshots of cumulative Älgdata statistics by hunting season.
 
-The portal report is aggregated over the requested hunting-season range. Each
-rendered row identifies a registered hunting area, not an individual season.
-Changes therefore compare stable registration numbers and must not interpret
-the Ja/Nej field "slutrapporterat" as a season key.
+The report's exported CSV uses the source field "slutrapporterat" for the
+hunting-season label (YYYY/YYYY), as verified in the archived portal exports.
 """
 from __future__ import annotations
 
@@ -24,49 +22,53 @@ DOWNLOADER = ROOT / "scripts" / "download_statistics.py"
 
 
 def read_rows(path: Path) -> dict[str, dict[str, str]]:
-    """Read report rows keyed by the portal's stable registration number."""
+    """Read report rows keyed by the hunting-season label."""
     with path.open("r", encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle, delimiter=";")
-        if not reader.fieldnames or "registreringsnummer" not in reader.fieldnames:
-            raise ValueError(
-                f"{path}: missing required registreringsnummer column; "
-                "the report rows identify registered hunting areas, not seasons"
-            )
         rows: dict[str, dict[str, str]] = {}
         for line_number, row in enumerate(reader, start=2):
-            key = str(row.get("registreringsnummer") or "").strip()
-            if not key:
-                raise ValueError(f"{path}: missing registreringsnummer at CSV line {line_number}")
+            key = (
+                row.get("jaktsasong")
+                or row.get("Jaktsäsong")
+                or row.get("slutrapporterat")
+                or row.get("Slutrapporterat")
+            )
+            season = str(key or "").strip()
+            if not season:
+                raise ValueError(
+                    f"{path}: missing hunting-season value at CSV line {line_number}; "
+                    "expected jaktsasong or slutrapporterat"
+                )
+            if len(season) != 9 or season[4] != "/" or not (
+                season[:4].isdigit() and season[5:].isdigit()
+            ):
+                raise ValueError(
+                    f"{path}: invalid hunting-season value {season!r} at CSV line {line_number}"
+                )
             normalized = {str(k): str(v or "") for k, v in row.items() if k is not None}
-            normalized["registreringsnummer"] = key
-            if key in rows:
-                raise ValueError(f"{path}: duplicate registreringsnummer {key!r}")
-            rows[key] = normalized
+            normalized["jaktsasong"] = season
+            normalized.pop("slutrapporterat", None)
+            normalized.pop("Slutrapporterat", None)
+            if season in rows:
+                raise ValueError(f"{path}: duplicate hunting season {season!r}")
+            rows[season] = normalized
         if not rows:
-            raise ValueError(f"{path}: CSV contains no registered hunting-area rows")
+            raise ValueError(f"{path}: CSV contains no hunting-season rows")
         return rows
 
 
 def compare(
     previous: dict[str, dict[str, str]], current: dict[str, dict[str, str]]
 ) -> list[dict]:
-    """Compare cumulative report values by stable hunting-area registration number."""
+    """Compare cumulative report values by hunting season."""
     changes = []
-    for record_key in sorted(set(previous) | set(current)):
-        old = previous.get(record_key)
-        new = current.get(record_key)
+    for season in sorted(set(previous) | set(current)):
+        old = previous.get(season)
+        new = current.get(season)
         if old is None:
-            changes.append({
-                "registreringsnummer": record_key,
-                "change": "new_record",
-                "current": new,
-            })
+            changes.append({"season": season, "change": "new_season", "current": new})
         elif new is None:
-            changes.append({
-                "registreringsnummer": record_key,
-                "change": "record_missing",
-                "previous": old,
-            })
+            changes.append({"season": season, "change": "season_missing", "previous": old})
         else:
             fields = {
                 field: {"previous": old.get(field, ""), "current": new.get(field, "")}
@@ -74,13 +76,8 @@ def compare(
                 if old.get(field, "") != new.get(field, "")
             }
             if fields:
-                changes.append({
-                    "registreringsnummer": record_key,
-                    "change": "values_changed",
-                    "fields": fields,
-                })
+                changes.append({"season": season, "change": "values_changed", "fields": fields})
     return changes
-
 
 def write_create_only(path: Path, content: bytes) -> bool:
     """Create a file once; allow an identical retry but never overwrite different data."""
@@ -259,28 +256,48 @@ def main() -> int:
         "warnings": warnings,
         "csv_file": dated_csv.name,
         "sha256": digest,
-        "record_count": len(current_rows),
+        "season_count": len(current_rows),
         "previous_snapshot": previous_files[-1].name if previous_files else None,
         "changes_since_previous_snapshot": changes,
-        "comparison_key": "registreringsnummer",
+        "comparison_key": "jaktsasong",
         "interpretation": (
-            "Rows identify registered hunting areas, not individual hunting seasons. "
-            "Changes compare cumulative values in the requested report range and are "
-            "not exact individual kill dates; reporting may be delayed."
+            "Rows are keyed by the hunting-season label exported in the portal's "
+            "slutrapporterat column. Changes compare cumulative values per season; "
+            "they are not exact individual kill dates and reporting may be delayed."
         ),
     }
     metadata_bytes = (
         json.dumps(metadata, ensure_ascii=False, indent=2) + "\n"
     ).encode("utf-8")
-    # Identical same-day retries are idempotent. Different data for an existing
-    # date is retained as a failed run rather than overwriting the first snapshot.
+    # A same-day retry is a no-op only when both existing files describe the
+    # exact same CSV. Never replace or silently repair a partial/different pair.
+    if dated_csv.exists() or dated_json.exists():
+        if not (dated_csv.exists() and dated_json.exists()):
+            raise RuntimeError(
+                f"Incomplete existing snapshot pair for {snapshot_date}; refusing to overwrite"
+            )
+        existing_meta = json.loads(dated_json.read_text(encoding="utf-8"))
+        existing_digest = hashlib.sha256(dated_csv.read_bytes()).hexdigest()
+        if existing_digest != digest or existing_meta.get("sha256") != digest:
+            raise RuntimeError(
+                f"Different snapshot already exists for {snapshot_date}; refusing overwrite"
+            )
+        print(json.dumps({
+            "snapshot_csv": str(dated_csv.relative_to(ROOT)),
+            "snapshot_metadata": str(dated_json.relative_to(ROOT)),
+            "sha256": digest,
+            "season_count": len(current_rows),
+            "status": "identical_existing_snapshot",
+        }, ensure_ascii=False, indent=2))
+        return 0
+
     write_create_only(dated_csv, raw_bytes)
     write_create_only(dated_json, metadata_bytes)
     print(json.dumps({
         "snapshot_csv": str(dated_csv.relative_to(ROOT)),
         "snapshot_metadata": str(dated_json.relative_to(ROOT)),
         "sha256": digest,
-        "record_count": len(current_rows),
+        "season_count": len(current_rows),
         "changes_since_previous_snapshot": len(changes),
         "previous_snapshot": metadata["previous_snapshot"],
     }, ensure_ascii=False, indent=2))

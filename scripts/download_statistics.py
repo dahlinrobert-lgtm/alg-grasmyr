@@ -151,9 +151,9 @@ def save_statistics_table(state: dict[str, Any] | None, output_path: Path) -> in
         writer = csv.writer(handle, delimiter=";", quoting=csv.QUOTE_MINIMAL)
         writer.writerow(CSV_FIELDS)
         # The rendered DataTable has a two-row grouped header followed by a
-        # summary row. Column 3 is explicitly "Slut- rapporterat" (Ja/Nej),
-        # not the hunting season. Preserve source display values, including
-        # percent signs and decimal commas.
+        # summary row. In the archived portal export, the third field
+        # "Slutrapporterat" contains the hunting-season label (YYYY/YYYY).
+        # Preserve source display values, including decimal commas and percent signs.
         for row in target_table[2:]:
             if not row or not row[0] or row[0].strip().casefold().startswith("summa"):
                 continue
