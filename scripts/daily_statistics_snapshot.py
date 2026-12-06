@@ -159,6 +159,7 @@ def main() -> int:
     parser.add_argument("--area-key", default="hornean")
     parser.add_argument("--official-display-id", default="24-01-02-342-Ä")
     parser.add_argument("--afo-name", default="Sydöstra älgförvaltningsområdet")
+    parser.add_argument("--county", default="Västerbottens län")
     parser.add_argument("--from-year", default="2020/2021")
     parser.add_argument("--to-year", default="2026/2027")
     parser.add_argument("--boundary-mode", choices=("current", "historical"), default="current")
@@ -186,6 +187,7 @@ def main() -> int:
             "--out", str(tmp_dir),
             "--area-id", args.area_id,
             "--afo-name", args.afo_name,
+            "--county", args.county,
             "--from-year", args.from_year,
             "--to-year", args.to_year,
             "--boundary-mode", args.boundary_mode,
@@ -251,6 +253,7 @@ def main() -> int:
         "area_id": args.area_id,
         "official_display_id": args.official_display_id,
         "afo": args.afo_name,
+        "county": args.county,
         "boundary_mode": args.boundary_mode,
         "report_id": "4",
         "report_name": "Avskjutning med mål — ÄJO",
