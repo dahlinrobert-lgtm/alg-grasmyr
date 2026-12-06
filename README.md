@@ -46,6 +46,10 @@ Rapporttypen är **Avskjutning med mål — ÄJO**. I CSV-filerna är `fallda_to
 
 Frågan för Gräsmyrs VVO gav data för 2010/2011, 2011/2012 och 2012/2013. För 2020/2021–2025/2026 gick områdes-ID `718148` inte att välja varken med nuvarande eller historiska gränser. Detta betyder **att området inte finns tillgängligt i den valda rapportens/urvalets senare serie**, inte att avskjutningen var noll. Ta reda på om rapporteringen flyttades till en annan områdesidentitet innan serierna knyts ihop.
 
+## Daglig operativ bevakning
+
+Den dagliga bevakningen styrs av [`config/daily_monitored_areas.json`](config/daily_monitored_areas.json). Endast områden med `status: active` hämtas. Varje område får en egen katalog under `data/daily_snapshots/` och jämförs endast med sin egen föregående snapshot. `historical_only` och `inactive` är dokumenterade identiteter, inte nollvärden och inte dagliga körmål. Aktivera aldrig ett område utan verifierad portalidentitet och en lyckad rapport med datarader. Se [design och driftregler](docs/daily-monitoring.md).
+
 ## Hämta uppgifter på nytt
 
 - [Actions: daglig operativ avskjutningsbevakning](https://github.com/dahlinrobert-lgtm/alg-grasmyr/actions/workflows/daily-algdata-snapshot.yml) sparar daterade snapshots och jämför kumulativa värden mellan körningar.
