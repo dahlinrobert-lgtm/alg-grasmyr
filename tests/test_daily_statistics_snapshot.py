@@ -10,6 +10,7 @@ from scripts.daily_statistics_snapshot import (
     read_rows,
     write_create_only,
 )
+from scripts.download_statistics import has_rendered_report_rows, classify_data_status
 
 
 class DailyStatisticsSnapshotTests(unittest.TestCase):
@@ -119,6 +120,36 @@ class DailyStatisticsSnapshotTests(unittest.TestCase):
             self.assertEqual(summary["errors"], ["Portal rendered no result table"])
             self.assertEqual(summary["response_endpoints"][0]["status"], 200)
             self.assertTrue((diagnostics_dir / "diagnostics.json").exists())
+
+    def test_report_data_endpoint_is_preserved_in_diagnostics(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp) / "work"
+            diagnostics_dir = Path(tmp) / "diagnostics"
+            work.mkdir()
+            (work / "download-report.json").write_text(json.dumps({
+                "data_status": "no_rendered_rows",
+                "data_csv_rows": 0,
+                "errors": ["empty report after retries"],
+                "after_stats": {"table_count": 1},
+                "response_metadata": [{"url": "https://example.test/LoadData/GetData", "status": 200,
+                                       "content_type": "application/json"}],
+                "public_json_responses": [{"url": "https://example.test/LoadData/GetData",
+                                           "status": 200, "json": {"rows": []}}],
+                "report_attempts": [{"attempt": 1, "response_status": 200}],
+            }), encoding="utf-8")
+            completed = subprocess.CompletedProcess(args=["python"], returncode=0, stdout="", stderr="")
+            summary = preserve_downloader_diagnostics(work, diagnostics_dir, completed)
+            self.assertIn("/LoadData/GetData", summary["response_endpoints"][0]["url"])
+            self.assertEqual(summary["report_attempts"][0]["response_status"], 200)
+            self.assertEqual(summary["public_json_responses"][0]["json"], {"rows": []})
+
+    def test_rendered_report_rows_require_body_rows(self):
+        self.assertFalse(has_rendered_report_rows(None))
+        self.assertFalse(has_rendered_report_rows({"tables": [{"rows": [["header"], ["group"]]}]}))
+        self.assertTrue(has_rendered_report_rows({"tables": [{"rows": [["header"], ["group"], ["a", "b", "c", "d", "e"]]}]}))
+
+    def test_empty_render_is_not_success(self):
+        self.assertEqual(classify_data_status(0, {"tables": [{"rows": []}]}), "no_rendered_rows")
 
     def test_missing_report_preserves_process_output(self):
         with tempfile.TemporaryDirectory() as tmp:

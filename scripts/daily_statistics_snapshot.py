@@ -132,6 +132,8 @@ def preserve_downloader_diagnostics(
                 "report_config": report.get("report_config"),
                 "errors": report.get("errors", []),
                 "navigation_error": report.get("navigation_error"),
+                "report_attempts": report.get("report_attempts", []),
+                "public_json_responses": report.get("public_json_responses", []),
                 "table_count": (
                     report.get("after_stats", {}).get("table_count")
                     if isinstance(report.get("after_stats"), dict) else None
@@ -140,7 +142,7 @@ def preserve_downloader_diagnostics(
                     {"url": item.get("url"), "status": item.get("status"),
                      "content_type": item.get("content_type")}
                     for item in report.get("response_metadata", [])
-                    if isinstance(item, dict) and "/Home/" in str(item.get("url", ""))
+                    if isinstance(item, dict) and ("/Home/" in str(item.get("url", "")) or "/LoadData/GetData" in str(item.get("url", "")) )
                 ],
             })
         except (json.JSONDecodeError, OSError) as exc:

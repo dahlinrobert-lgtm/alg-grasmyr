@@ -23,6 +23,8 @@ AFO_NAME = "Sydöstra älgförvaltningsområdet"
 AREA_ID = "724577"
 AREA_DISPLAY_ID = "24-01-02-342-Ä"
 AREA_NAME = "Hörneåns älgskötselområde"
+REPORT_DATA_ENDPOINT = "/LoadData/GetData"
+REPORT_ATTEMPTS = 3
 REPORT_ID = "4"  # Avskjutning med mål — ÄJO
 
 
@@ -119,6 +121,19 @@ CSV_FIELDS = [
     "avskjutningsmal_kalv", "avskjutningsmal_totalt", "avskjutningsmal_per_1000_ha",
     "nyttjandegrad_vuxna_pct", "nyttjandegrad_kalv_pct", "nyttjandegrad_totalt_pct",
 ]
+
+
+def has_rendered_report_rows(state: dict[str, Any] | None) -> bool:
+    """Return true only when a rendered table contains non-empty body rows."""
+    if not state:
+        return False
+    for table in state.get("tables", []):
+        rows = table.get("rows", [])
+        if len(rows) < 3:
+            continue
+        if any(len(row) >= 5 and any(str(cell).strip() for cell in row) for row in rows[2:]):
+            return True
+    return False
 
 
 def classify_data_status(rows: int, state: dict[str, Any] | None) -> str:
@@ -241,7 +256,10 @@ async def main() -> None:
             try:
                 if res.request.resource_type not in ("xhr", "fetch"):
                     return
-                if "/Home/" not in res.url or "json" not in res.headers.get("content-type", "").lower():
+                # The actual statistics response is /LoadData/GetData, not /Home/.
+                if not ("/Home/" in res.url or REPORT_DATA_ENDPOINT in res.url):
+                    return
+                if "json" not in res.headers.get("content-type", "").lower():
                     return
                 body = await res.text()
                 if len(body.encode("utf-8", errors="replace")) > 500_000:
@@ -318,13 +336,38 @@ async def main() -> None:
             show_button = page.locator('input[type="button"][value="Visa statistik"]')
             if not await show_button.count():
                 raise RuntimeError('Could not find "Visa statistik" button')
-            await show_button.click()
-            try:
-                await page.wait_for_load_state("networkidle", timeout=15000)
-            except Exception:
-                pass
-            await page.wait_for_timeout(1500)
-            after_stats = await capture_visible_state(page)
+            report_attempts = []
+            after_stats = None
+            for attempt in range(1, REPORT_ATTEMPTS + 1):
+                attempt_info = {"attempt": attempt, "response_status": None, "rendered_rows": False}
+                try:
+                    async with page.expect_response(
+                        lambda response: REPORT_DATA_ENDPOINT in response.url, timeout=30000
+                    ) as report_response_info:
+                        await show_button.click()
+                    report_response = await report_response_info.value
+                    attempt_info["response_status"] = report_response.status
+                    if report_response.status < 400:
+                        try:
+                            await page.wait_for_function(
+                                "document.querySelectorAll('table tr').length > 2",
+                                timeout=20000,
+                            )
+                        except Exception as wait_exc:
+                            attempt_info["render_wait_error"] = type(wait_exc).__name__ + ": " + str(wait_exc)[:300]
+                    else:
+                        attempt_info["error"] = f"Report endpoint HTTP {report_response.status}"
+                except Exception as request_exc:
+                    attempt_info["error"] = type(request_exc).__name__ + ": " + str(request_exc)[:500]
+                after_stats = await capture_visible_state(page)
+                attempt_info["rendered_rows"] = has_rendered_report_rows(after_stats)
+                report_attempts.append(attempt_info)
+                if attempt_info["rendered_rows"]:
+                    break
+                if attempt < REPORT_ATTEMPTS:
+                    await page.wait_for_timeout(1500 * attempt)
+            if not has_rendered_report_rows(after_stats):
+                errors.append(f"Report endpoint did not produce rendered data rows after {REPORT_ATTEMPTS} attempts")
 
             # The portal's export buttons remain hidden in some UI states. The
             # rendered result table is public, visible in the page and gives a
@@ -371,6 +414,7 @@ async def main() -> None:
         "request_metadata": request_meta,
         "response_metadata": responses,
         "public_json_responses": public_json,
+        "report_attempts": report_attempts if "report_attempts" in locals() else [],
         "note": (
             "One official portal report configuration; CSV fields map the rendered grouped table, values preserved as displayed. "
             "The historical Gräsmyrs VVO is a separate identity and is not treated as the same area."
@@ -388,6 +432,7 @@ async def main() -> None:
         "report_config": report_config,
         "errors": errors,
         "tables_after_stats": after_stats.get("table_count") if after_stats else None,
+        "report_attempts": report_attempts if "report_attempts" in locals() else [],
         "response_endpoints": [
             {"url": r["url"], "status": r["status"], "content_type": r["content_type"]}
             for r in responses if "/Home/" in r["url"]
