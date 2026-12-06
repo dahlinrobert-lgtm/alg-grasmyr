@@ -6,7 +6,7 @@ retained as metadata and never interpreted as zero-valued daily data. Every
 active area is attempted independently; any failure fails the overall run.
 """
 from __future__ import annotations
-import argparse, json, re, subprocess, sys
+import argparse, json, os, re, subprocess, sys, tempfile
 from pathlib import Path
 from typing import Any, Callable
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,9 +48,10 @@ def execute_area_snapshots(areas: list[dict[str, Any]], run_command: Callable[..
             continue
         command = [sys.executable, str(ROOT / "scripts" / "daily_statistics_snapshot.py"),
                    "--area-key", area["area_key"], "--area-id", str(area["portal_area_id"]),
-                   "--afo-name", area["afo_name"], "--from-year", area["from_year"],
+                   "--afo-name", area["afo_name"], "--county", area["county"], "--from-year", area["from_year"],
                    "--to-year", area["to_year"], "--boundary-mode", area["boundary_mode"],
-                   "--official-display-id", area["official_display_id"]]
+                   "--official-display-id", area["official_display_id"],
+                   "--diagnostics-dir", str(Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir())) / "algdata-diagnostics" / area["area_key"])]
         try:
             completed = run_command(command, cwd=ROOT, check=False)
             code = int(completed.returncode)
