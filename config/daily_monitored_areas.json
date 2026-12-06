@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "description": "Allowlist for daily operational Älgdata snapshots. Only status=active is queried.",
+  "areas": [
+    {
+      "area_key": "hornean",
+      "status": "active",
+      "source_name": "Hörneåns älgskötselområde",
+      "official_display_id": "24-01-02-342-Ä",
+      "portal_area_id": "724577",
+      "county": "Västerbottens län",
+      "afo_name": "Sydöstra älgförvaltningsområdet",
+      "boundary_mode": "current",
+      "from_year": "2020/2021",
+      "to_year": "2026/2027",
+      "verification": {
+        "status": "verified_for_daily_capture",
+        "verified_at": "2026-12-05",
+        "evidence": "data/daily_snapshots/hornean/2026-12-05.json",
+        "note": "Portal selection and non-empty report rows verified in latest committed daily snapshot."
+      }
+    },
+    {
+      "area_key": "grasmyr_vvo_historic",
+      "status": "historical_only",
+      "source_name": "Gräsmyrs viltvårdsområde",
+      "official_display_id": "24-01-02-017-A",
+      "portal_area_id": "718148",
+      "county": "Västerbottens län",
+      "afo_name": "Sydöstra älgförvaltningsområdet",
+      "boundary_mode": "current",
+      "from_year": null,
+      "to_year": null,
+      "verification": {
+        "status": "not_available_for_current_daily_selection",
+        "verified_at": "2026-12-06",
+        "evidence": "data/processed/avskjutning_mal_ajo_grasmyr_2010-2013.metadata.json",
+        "note": "Historical series exists for 2010/2011–2012/2013. Portal ID 718148 was absent from the current area selector for later seasons. Never treat this as zero harvest or enable daily polling without a newly verified identity."
+      }
+    }
+  ]
+}

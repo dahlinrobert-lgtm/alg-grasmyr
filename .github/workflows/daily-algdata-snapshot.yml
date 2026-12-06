@@ -32,22 +32,13 @@ jobs:
           python -m pip install playwright
           python -m playwright install --with-deps chromium
 
-      - name: Test daily snapshot season-key handling
-        run: python -m unittest tests.test_daily_statistics_snapshot -v
-
-      - name: Capture daily Hörneåns ÄSO statistics
-        env:
-          DIAGNOSTICS_DIR: ${{ runner.temp }}/algdata-diagnostics
+      - name: Test daily snapshot and monitored-area registry
         run: |
-          python scripts/daily_statistics_snapshot.py \
-            --area-key hornean \
-            --area-id 724577 \
-            --afo-name "Sydöstra älgförvaltningsområdet" \
-            --from-year "2020/2021" \
-            --to-year "2026/2027" \
-            --boundary-mode current \
-            --diagnostics-dir "$DIAGNOSTICS_DIR"
+          python -m unittest tests.test_daily_statistics_snapshot -v
+          python -m unittest tests.test_daily_snapshot_runner -v
 
+      - name: Capture configured daily Älgdata snapshots
+        run: python scripts/run_daily_snapshots.py
       - name: Upload downloader diagnostics
         if: always()
         uses: actions/upload-artifact@v4
