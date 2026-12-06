@@ -1,4 +1,4 @@
-name: Daily Älgdata statistics snapshot
+name: Daily Älgdata operational snapshot
 
 on:
   schedule:
@@ -35,7 +35,7 @@ jobs:
       - name: Test daily snapshot season-key handling
         run: python -m unittest tests.test_daily_statistics_snapshot -v
 
-      - name: Capture Hörneåns ÄSO statistics
+      - name: Capture daily Hörneåns ÄSO statistics
         env:
           DIAGNOSTICS_DIR: ${{ runner.temp }}/algdata-diagnostics
         run: |

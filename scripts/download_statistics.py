@@ -210,7 +210,18 @@ def playwright_factory():
     return async_playwright
 
 
-async def main() -> None:
+def fatal_download_errors(errors, selected_area, data_csv_rows):
+    """Return fatal inventory errors; unavailable end season is only a warning."""
+    warnings = [message for message in errors if message.startswith("Requested end year ")]
+    fatal = [message for message in errors if message not in warnings]
+    if selected_area is None:
+        fatal.append("No hunting area was selected")
+    if data_csv_rows <= 0:
+        fatal.append("No report data rows were captured")
+    return fatal
+
+
+async def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=Path("out/hornean-avskjutning"))
     parser.add_argument("--from-year", default="2010/2011")
@@ -422,6 +433,7 @@ async def main() -> None:
     }
     report_path = output_dir / "download-report.json"
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    fatal_errors = fatal_download_errors(errors, selected_area, data_csv_rows)
     print(json.dumps({
         "report": str(report_path),
         "data_csv": report["data_csv"],
@@ -435,10 +447,13 @@ async def main() -> None:
         "report_attempts": report_attempts if "report_attempts" in locals() else [],
         "response_endpoints": [
             {"url": r["url"], "status": r["status"], "content_type": r["content_type"]}
-            for r in responses if "/Home/" in r["url"]
+            for r in responses if "/Home/" in r["url"] or REPORT_DATA_ENDPOINT in r["url"]
         ],
+        "fatal_errors": fatal_errors,
+        "exit_code": 1 if fatal_errors else 0,
     }, ensure_ascii=False, indent=2))
+    return 1 if fatal_errors else 0
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    raise SystemExit(asyncio.run(main()))

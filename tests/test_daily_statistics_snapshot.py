@@ -10,7 +10,7 @@ from scripts.daily_statistics_snapshot import (
     read_rows,
     write_create_only,
 )
-from scripts.download_statistics import has_rendered_report_rows, classify_data_status
+from scripts.download_statistics import (classify_data_status, fatal_download_errors, has_rendered_report_rows)
 
 
 class DailyStatisticsSnapshotTests(unittest.TestCase):
@@ -150,6 +150,17 @@ class DailyStatisticsSnapshotTests(unittest.TestCase):
 
     def test_empty_render_is_not_success(self):
         self.assertEqual(classify_data_status(0, {"tables": [{"rows": []}]}), "no_rendered_rows")
+
+    def test_inventory_fails_when_area_is_missing_even_if_process_completed(self):
+        errors = ["RuntimeError: Area ID 718148 unavailable under current AFO"]
+        self.assertTrue(fatal_download_errors(errors, None, 0))
+
+    def test_inventory_fails_when_area_exists_but_report_has_no_rows(self):
+        self.assertIn("No report data rows were captured", fatal_download_errors([], {"area_id": "724577"}, 0))
+
+    def test_disabled_requested_end_year_is_warning_not_failure(self):
+        warning = "Requested end year 2026/2027 was disabled by the portal; using latest permitted year 2025/2026"
+        self.assertEqual(fatal_download_errors([warning], {"area_id": "724577"}, 12), [])
 
     def test_missing_report_preserves_process_output(self):
         with tempfile.TemporaryDirectory() as tmp:
