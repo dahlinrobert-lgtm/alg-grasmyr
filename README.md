@@ -48,7 +48,8 @@ Frågan för Gräsmyrs VVO gav data för 2010/2011, 2011/2012 och 2012/2013. Fö
 
 ## Hämta uppgifter på nytt
 
-- [Actions: avskjutning för båda områdena](https://github.com/dahlinrobert-lgtm/alg-grasmyr/actions/workflows/download-statistics.yml) hämtar två jaktårsintervall för varje område och sparar CSV samt diagnostik som ett GitHub Actions-artifact.
+- [Actions: daglig operativ avskjutningsbevakning](https://github.com/dahlinrobert-lgtm/alg-grasmyr/actions/workflows/daily-algdata-snapshot.yml) sparar daterade snapshots och jämför kumulativa värden mellan körningar.
+- [Actions: historisk Älgdata-inventering (manuell)](https://github.com/dahlinrobert-lgtm/alg-grasmyr/actions/workflows/historical-algdata-inventory.yml) hämtar längre historiska intervall separat från den dagliga bevakningen. Körningen blir röd om ett område inte kan väljas eller rapportdata saknas; frånvaro är inte noll avskjutning.
 - [Actions: fler statistiktyper](https://github.com/dahlinrobert-lgtm/alg-grasmyr/actions/workflows/download-other-statistics.yml) testar medelålder, slaktvikt och älgobservationer för de områdes-/periodkombinationer som går att välja.
 - [Guide för datahämtning](docs/acquisition.md)
 - [Excel-baserad arealavstämning – registrerade arealer och differenser](data/historical_area_crosswalk_candidates.csv).
