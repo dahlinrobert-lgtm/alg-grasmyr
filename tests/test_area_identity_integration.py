@@ -12,7 +12,7 @@ class AreaIdentityIntegrationTests(unittest.TestCase):
         self.registry_path = Path(self.temp.name) / "registry.json"
         self.area = {
             "area_uid": "ALG-AREA-000001",
-            "area_key": "test-lan-12-34-56-a",
+            "area_key": "test-l-n-12-34-56-a",
             "source_identifiers": {
                 "portal_area_id": "123456",
                 "official_display_id": "12-34-56-A",
