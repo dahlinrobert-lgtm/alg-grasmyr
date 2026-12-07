@@ -52,6 +52,8 @@ class RegionalPilotSnapshotTests(unittest.TestCase):
             registry = self.make_pilot(pilot)
             first=archive_pilot(pilot,out,datetime(2026,11,6,6,0,tzinfo=timezone.utc),identity_registry_path=registry)
             self.assertEqual(first["archived_count"],1)
+            metadata=json.loads(next(out.rglob("*.json")).read_text())
+            self.assertEqual(metadata["area_uid"], "ALG-AREA-000001")
             self.assertEqual(validate_root(out),[])
             second=archive_pilot(pilot,out,datetime(2026,11,6,7,0,tzinfo=timezone.utc),identity_registry_path=registry)
             self.assertEqual(second["unchanged_count"],1)
@@ -60,12 +62,14 @@ class RegionalPilotSnapshotTests(unittest.TestCase):
     def test_preserves_changed_same_day_snapshot_as_intraday_observation(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp); pilot=root/"pilot"; pilot.mkdir(); out=root/"history"
-            self.make_pilot(pilot)
-            archive_pilot(pilot,out,datetime(2026,11,6,6,0,tzinfo=timezone.utc))
+            registry = self.make_pilot(pilot)
+            archive_pilot(pilot,out,datetime(2026,11,6,6,0,tzinfo=timezone.utc),identity_registry_path=registry)
             self.make_pilot(pilot,"4")
             intraday = root / "intraday"
             result = archive_pilot(pilot,out,datetime(2026,11,6,7,0,tzinfo=timezone.utc),intraday_root=intraday,identity_registry_path=registry)
             self.assertEqual(result["intraday_archived_count"],1)
+            observation_meta=json.loads(next(intraday.rglob("*.json")).read_text())
+            self.assertEqual(observation_meta["area_uid"], "ALG-AREA-000001")
             daily = next(out.rglob("2026-11-06.csv"))
             self.assertEqual(read_csv_total(daily),"3")
             observation = next(intraday.rglob("*.csv"))
@@ -76,7 +80,7 @@ class RegionalPilotSnapshotTests(unittest.TestCase):
     def test_records_explicit_no_data_without_creating_zero_snapshot(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp); pilot=root/"pilot"; pilot.mkdir(); out=root/"history"
-            self.make_pilot(pilot)
+            registry = self.make_pilot(pilot)
             folder=pilot/"01-test-lan-123456"
             (folder/"report.csv").unlink()
             report={"selected_area":{"area_id":"123456","display_label":"12-34-56-A - Testområde"},
@@ -98,19 +102,20 @@ class RegionalPilotSnapshotTests(unittest.TestCase):
             status=json.loads(next(status_root.rglob("*.json")).read_text())
             self.assertEqual(status["observation_status"],"no_reported_data")
             self.assertEqual(status["row_count"],0)
+            self.assertEqual(status["area_uid"], "ALG-AREA-000001")
 
     def test_detects_tampered_snapshot(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp); pilot=root/"pilot"; pilot.mkdir(); out=root/"history"
-            self.make_pilot(pilot)
-            archive_pilot(pilot,out,datetime(2026,11,6,6,0,tzinfo=timezone.utc))
+            registry = self.make_pilot(pilot)
+            archive_pilot(pilot,out,datetime(2026,11,6,6,0,tzinfo=timezone.utc),identity_registry_path=registry)
             path=next(out.rglob("*.csv")); path.write_text("tampered",encoding="utf-8")
             self.assertTrue(any("SHA-256" in e for e in validate_root(out)))
 
     def test_refuses_incomplete_pilot(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp); pilot=root/"pilot"; pilot.mkdir()
-            self.make_pilot(pilot)
+            registry = self.make_pilot(pilot)
             summary=json.loads((pilot/"pilot_summary.json").read_text())
             summary["failure_count"]=1
             (pilot/"pilot_summary.json").write_text(json.dumps(summary))
