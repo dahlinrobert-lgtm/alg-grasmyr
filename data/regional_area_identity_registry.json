@@ -1,0 +1,562 @@
+{
+  "schema_version": 1,
+  "registry_id": "algdata-regional-area-identities",
+  "generated_from": {
+    "repository": "dahlinrobert-lgtm/alg-grasmyr",
+    "branch": "main",
+    "source_file": "data/regional_pilot_dashboard.json",
+    "source_latest_snapshot_date": "2026-12-06",
+    "source_area_count": 30
+  },
+  "identity_policy": {
+    "uid_field": "area_uid",
+    "uid_format": "ALG-AREA-NNNNNN",
+    "assignment": "Repository-assigned immutable identifier; never derive it from a portal ID, official display ID, area name, county, or geometry.",
+    "reuse": "Never reuse a retired UID.",
+    "external_identifiers": "Portal IDs and official display IDs are time-bounded source identifiers and must be recorded as aliases with evidence when they change.",
+    "geography": "An area UID identifies a tracked reporting entity, not an assertion that its boundary is unchanged. Boundary versions and split/merge lineage must be represented separately.",
+    "uncertainty": "Unknown or ambiguous names remain unresolved; do not substitute a code suffix or guessed name."
+  },
+  "areas": [
+    {
+      "area_uid": "ALG-AREA-000001",
+      "area_key": "dalarnas-l-n-20-21-03-030",
+      "source_system": "lansstyrelsen_algdata",
+      "source_identifiers": {
+        "portal_area_id": "717433",
+        "official_display_id": "20-21-03-030"
+      },
+      "area_name": "20-21-03-030",
+      "area_name_status": "unresolved_or_identifier_fallback",
+      "county": "Dalarnas län",
+      "afo_name": "Fredriksbergs ÄFO",
+      "boundary_mode": "current",
+      "identity_status": "provisional",
+      "first_observed_snapshot": "2026-11-06",
+      "last_observed_snapshot": "2026-12-06",
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+    },
+    {
+      "area_uid": "ALG-AREA-000002",
+      "area_key": "dalarnas-l-n-20-26-02-029",
+      "source_system": "lansstyrelsen_algdata",
+      "source_identifiers": {
+        "portal_area_id": "724524",
+        "official_display_id": "20-26-02-029-Ä"
+      },
+      "area_name": "GAGNEF-MOCKFJÄRDS SÖDRA ÄLGSKÖTSELOMRÅDE",
+      "area_name_status": "observed_name",
+      "county": "Dalarnas län",
+      "afo_name": "Gyllbergens ÄFO",
+      "boundary_mode": "current",
+      "identity_status": "provisional",
+      "first_observed_snapshot": "2026-11-06",
+      "last_observed_snapshot": "2026-12-06",
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+    },
+    {
+      "area_uid": "ALG-AREA-000003",
+      "area_key": "dalarnas-l-n-20-29-03-028-a",
+      "source_system": "lansstyrelsen_algdata",
+      "source_identifiers": {
+        "portal_area_id": "718542",
+        "official_display_id": "20-29-03-028-A"
+      },
+      "area_name": "DIGERBERGET-HELGBO JAKTKLUBB",
+      "area_name_status": "observed_name",
+      "county": "Dalarnas län",
+      "afo_name": "Gimmens ÄFO",
+      "boundary_mode": "current",
+      "identity_status": "provisional",
+      "first_observed_snapshot": "2026-11-06",
+      "last_observed_snapshot": "2026-12-06",
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+    },
+    {
+      "area_uid": "ALG-AREA-000004",
+      "area_key": "dalarnas-l-n-20-31-03-005",
+      "source_system": "lansstyrelsen_algdata",
+      "source_identifiers": {
+        "portal_area_id": "718551",
+        "official_display_id": "20-31-03-005-Ä"
+      },
+      "area_name": "BODA-BINGSJÖ ÄLGSKÖTSELOMRÅDE",
+      "area_name_status": "observed_name",
+      "county": "Dalarnas län",
+      "afo_name": "Bingsjö ÄFO",
+      "boundary_mode": "current",
+      "identity_status": "provisional",
+      "first_observed_snapshot": "2026-11-06",
+      "last_observed_snapshot": "2026-12-06",
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+    },
+    {
+      "area_uid": "ALG-AREA-000005",
+      "area_key": "dalarnas-l-n-20-80-10-052-a",
+      "source_system": "lansstyrelsen_algdata",
+      "source_identifiers": {
+        "portal_area_id": "725921",
+        "official_display_id": "20-80-10-052-A"
+      },
+      "area_name": "Bingsjö södra jaktlag",
+      "area_name_status": "observed_name",
+      "county": "Dalarnas län",
+      "afo_name": "Bjursås ÄFO",
+      "boundary_mode": "current",
+      "identity_status": "provisional",
+      "first_observed_snapshot": "2026-11-06",
+      "last_observed_snapshot": "2026-12-06",
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+    },
+    {
+      "area_uid": "ALG-AREA-000006",
+      "area_key": "g-vleborgs-l-n-21-03-06-074",
+      "source_system": "lansstyrelsen_algdata",
+      "source_identifiers": {
+        "portal_area_id": "718708",
+        "official_display_id": "21-03-06-074-Ä"
+      },
+      "area_name": "Ljusdals mixområde",
+      "area_name_status": "observed_name",
+      "county": "Gävleborgs län",
+      "afo_name": "Ljusdal-Ramsjö",
+      "boundary_mode": "current",
+      "identity_status": "provisional",
+      "first_observed_snapshot": "2026-11-06",
+      "last_observed_snapshot": "2026-12-06",
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+    },
+    {
+      "area_uid": "ALG-AREA-000007",
+      "area_key": "g-vleborgs-l-n-21-04-09-004-a",
+      "source_system": "lansstyrelsen_algdata",
+      "source_identifiers": {
+        "portal_area_id": "772686",
+        "official_display_id": "21-04-09-004-A"
+      },
+      "area_name": "Arbrå Västra Viltvårdsområde",
+      "area_name_status": "observed_name",
+      "county": "Gävleborgs län",
+      "afo_name": "Ljusnan-Voxnan",
+      "boundary_mode": "current",
+      "identity_status": "provisional",
+      "first_observed_snapshot": "2026-11-06",
+      "last_observed_snapshot": "2026-12-06",
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+    },
+    {
+      "area_uid": "ALG-AREA-000008",
+      "area_key": "g-vleborgs-l-n-21-06-06-084",
+      "source_system": "lansstyrelsen_algdata",
+      "source_identifiers": {
+        "portal_area_id": "719777",
+        "official_display_id": "21-06-06-084-Ä"
+      },
+      "area_name": "Attmars älgskötselområde",
+      "area_name_status": "observed_name",
+      "county": "Gävleborgs län",
+      "afo_name": "Norra Hälsingland",
+      "boundary_mode": "current",
+      "identity_status": "provisional",
+      "first_observed_snapshot": "2026-11-06",
+      "last_observed_snapshot": "2026-12-06",
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+    },
+    {
+      "area_uid": "ALG-AREA-000009",
+      "area_key": "g-vleborgs-l-n-21-09-07-015",
+      "source_system": "lansstyrelsen_algdata",
+      "source_identifiers": {
+        "portal_area_id": "724629",
+        "official_display_id": "21-09-07-015-Ä"
+      },
+      "area_name": "Långvind älgskötselområde",
+      "area_name_status": "observed_name",
+      "county": "Gävleborgs län",
+      "afo_name": "Långvind",
+      "boundary_mode": "current",
+      "identity_status": "provisional",
+      "first_observed_snapshot": "2026-11-06",
+      "last_observed_snapshot": "2026-12-06",
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+    },
+    {
+      "area_uid": "ALG-AREA-000010",
+      "area_key": "g-vleborgs-l-n-21-12-03-059",
+      "source_system": "lansstyrelsen_algdata",
+      "source_identifiers": {
+        "portal_area_id": "724443",
+        "official_display_id": "21-12-03-059-Ä"
+      },
+      "area_name": "Hamrångekustens mixområde",
+      "area_name_status": "observed_name",
+      "county": "Gävleborgs län",
+      "afo_name": "Hamrångefjärden",
+      "boundary_mode": "current",
+      "identity_status": "provisional",
+      "first_observed_snapshot": "2026-11-06",
+      "last_observed_snapshot": "2026-12-06",
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+    },
+    {
+      "area_uid": "ALG-AREA-000011",
+      "area_key": "j-mtlands-l-n-22-83-09-162-a",
+      "source_system": "lansstyrelsen_algdata",
+      "source_identifiers": {
+        "portal_area_id": "719376",
+        "official_display_id": "22-83-09-162-A"
+      },
+      "area_name": "22-83-09-162-A",
+      "area_name_status": "unresolved_or_identifier_fallback",
+      "county": "Jämtlands län",
+      "afo_name": "Strömsund/Sollefteå",
+      "boundary_mode": "current",
+      "identity_status": "provisional",
+      "first_observed_snapshot": "2026-11-06",
+      "last_observed_snapshot": "2026-12-06",
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+    },
+    {
+      "area_uid": "ALG-AREA-000012",
+      "area_key": "j-mtlands-l-n-22-83-14-062-a",
+      "source_system": "lansstyrelsen_algdata",
+      "source_identifiers": {
+        "portal_area_id": "719406",
+        "official_display_id": "22-83-14-062-A"
+      },
+      "area_name": "22-83-14-062-A",
+      "area_name_status": "unresolved_or_identifier_fallback",
+      "county": "Jämtlands län",
+      "afo_name": "Hammerdal/Ragunda",
+      "boundary_mode": "current",
+      "identity_status": "provisional",
+      "first_observed_snapshot": "2026-11-06",
+      "last_observed_snapshot": "2026-12-06",
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+    },
+    {
+      "area_uid": "ALG-AREA-000013",
+      "area_key": "j-mtlands-l-n-23-03-01-016-a",
+      "source_system": "lansstyrelsen_algdata",
+      "source_identifiers": {
+        "portal_area_id": "772829",
+        "official_display_id": "23-03-01-016-A"
+      },
+      "area_name": "23-03-01-016-A",
+      "area_name_status": "unresolved_or_identifier_fallback",
+      "county": "Jämtlands län",
+      "afo_name": "Västjämtland",
+      "boundary_mode": "current",
+      "identity_status": "provisional",
+      "first_observed_snapshot": "2026-11-06",
+      "last_observed_snapshot": "2026-12-06",
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+    },
+    {
+      "area_uid": "ALG-AREA-000014",
+      "area_key": "j-mtlands-l-n-23-07-02-021-a",
+      "source_system": "lansstyrelsen_algdata",
+      "source_identifiers": {
+        "portal_area_id": "721966",
+        "official_display_id": "23-07-02-021-A"
+      },
+      "area_name": "23-07-02-021-A",
+      "area_name_status": "unresolved_or_identifier_fallback",
+      "county": "Jämtlands län",
+      "afo_name": "Berg",
+      "boundary_mode": "current",
+      "identity_status": "provisional",
+      "first_observed_snapshot": "2026-11-06",
+      "last_observed_snapshot": "2026-12-06",
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+    },
+    {
+      "area_uid": "ALG-AREA-000015",
+      "area_key": "j-mtlands-l-n-23-08-01-004-a",
+      "source_system": "lansstyrelsen_algdata",
+      "source_identifiers": {
+        "portal_area_id": "722200",
+        "official_display_id": "23-08-01-004-A"
+      },
+      "area_name": "23-08-01-004-A",
+      "area_name_status": "unresolved_or_identifier_fallback",
+      "county": "Jämtlands län",
+      "afo_name": "Härjedalen",
+      "boundary_mode": "current",
+      "identity_status": "provisional",
+      "first_observed_snapshot": "2026-11-06",
+      "last_observed_snapshot": "2026-12-06",
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+    },
+    {
+      "area_uid": "ALG-AREA-000016",
+      "area_key": "norrbottens-l-n-25-03-02-101-a",
+      "source_system": "lansstyrelsen_algdata",
+      "source_identifiers": {
+        "portal_area_id": "720458",
+        "official_display_id": "25-03-02-101-A"
+      },
+      "area_name": "Aledalens Vvo",
+      "area_name_status": "observed_name",
+      "county": "Norrbottens län",
+      "afo_name": "ÄFO 4",
+      "boundary_mode": "current",
+      "identity_status": "provisional",
+      "first_observed_snapshot": "2026-11-06",
+      "last_observed_snapshot": "2026-12-06",
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+    },
+    {
+      "area_uid": "ALG-AREA-000017",
+      "area_key": "norrbottens-l-n-25-05-02-101-a",
+      "source_system": "lansstyrelsen_algdata",
+      "source_identifiers": {
+        "portal_area_id": "720898",
+        "official_display_id": "25-05-02-101-A"
+      },
+      "area_name": "Abramså Vvo",
+      "area_name_status": "observed_name",
+      "county": "Norrbottens län",
+      "afo_name": "ÄFO 5",
+      "boundary_mode": "current",
+      "identity_status": "provisional",
+      "first_observed_snapshot": "2026-11-06",
+      "last_observed_snapshot": "2026-12-06",
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+    },
+    {
+      "area_uid": "ALG-AREA-000018",
+      "area_key": "norrbottens-l-n-25-12-01-101-a",
+      "source_system": "lansstyrelsen_algdata",
+      "source_identifiers": {
+        "portal_area_id": "722084",
+        "official_display_id": "25-12-01-101-A"
+      },
+      "area_name": "Abborrträsk Vvo",
+      "area_name_status": "observed_name",
+      "county": "Norrbottens län",
+      "afo_name": "ÄFO 3",
+      "boundary_mode": "current",
+      "identity_status": "provisional",
+      "first_observed_snapshot": "2026-11-06",
+      "last_observed_snapshot": "2026-12-06",
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+    },
+    {
+      "area_uid": "ALG-AREA-000019",
+      "area_key": "norrbottens-l-n-25-13-02-129-a",
+      "source_system": "lansstyrelsen_algdata",
+      "source_identifiers": {
+        "portal_area_id": "722324",
+        "official_display_id": "25-13-02-129-A"
+      },
+      "area_name": "AB Hvalfisken",
+      "area_name_status": "observed_name",
+      "county": "Norrbottens län",
+      "afo_name": "ÄFO 2",
+      "boundary_mode": "current",
+      "identity_status": "provisional",
+      "first_observed_snapshot": "2026-11-06",
+      "last_observed_snapshot": "2026-12-06",
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+    },
+    {
+      "area_uid": "ALG-AREA-000020",
+      "area_key": "norrbottens-l-n-25-15-03-116-a",
+      "source_system": "lansstyrelsen_algdata",
+      "source_identifiers": {
+        "portal_area_id": "722453",
+        "official_display_id": "25-15-03-116-A"
+      },
+      "area_name": "Auskari jaktlag",
+      "area_name_status": "observed_name",
+      "county": "Norrbottens län",
+      "afo_name": "ÄFO 1",
+      "boundary_mode": "current",
+      "identity_status": "provisional",
+      "first_observed_snapshot": "2026-11-06",
+      "last_observed_snapshot": "2026-12-06",
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+    },
+    {
+      "area_uid": "ALG-AREA-000021",
+      "area_key": "sk-ne-l-n-12-02-07-001",
+      "source_system": "lansstyrelsen_algdata",
+      "source_identifiers": {
+        "portal_area_id": "723436",
+        "official_display_id": "12-02-07-001"
+      },
+      "area_name": "12-02-07-001",
+      "area_name_status": "unresolved_or_identifier_fallback",
+      "county": "Skåne län",
+      "afo_name": "Nordvästra älgförvaltningsområdet",
+      "boundary_mode": "current",
+      "identity_status": "provisional",
+      "first_observed_snapshot": "2026-11-06",
+      "last_observed_snapshot": "2026-12-06",
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+    },
+    {
+      "area_uid": "ALG-AREA-000022",
+      "area_key": "sk-ne-l-n-12-04-01-076",
+      "source_system": "lansstyrelsen_algdata",
+      "source_identifiers": {
+        "portal_area_id": "772192",
+        "official_display_id": "12-04-01-076"
+      },
+      "area_name": "12-04-01-076",
+      "area_name_status": "unresolved_or_identifier_fallback",
+      "county": "Skåne län",
+      "afo_name": "Mellersta Norra älgförvaltningsområdet",
+      "boundary_mode": "current",
+      "identity_status": "provisional",
+      "first_observed_snapshot": "2026-11-06",
+      "last_observed_snapshot": "2026-12-06",
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+    },
+    {
+      "area_uid": "ALG-AREA-000023",
+      "area_key": "sk-ne-l-n-12-04-04-064",
+      "source_system": "lansstyrelsen_algdata",
+      "source_identifiers": {
+        "portal_area_id": "716238",
+        "official_display_id": "12-04-04-064"
+      },
+      "area_name": "12-04-04-064",
+      "area_name_status": "unresolved_or_identifier_fallback",
+      "county": "Skåne län",
+      "afo_name": "Mellersta Älgförvaltningsområdet",
+      "boundary_mode": "current",
+      "identity_status": "provisional",
+      "first_observed_snapshot": "2026-11-06",
+      "last_observed_snapshot": "2026-12-06",
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+    },
+    {
+      "area_uid": "ALG-AREA-000024",
+      "area_key": "sk-ne-l-n-12-10-07-105",
+      "source_system": "lansstyrelsen_algdata",
+      "source_identifiers": {
+        "portal_area_id": "718250",
+        "official_display_id": "12-10-07-105-Ä"
+      },
+      "area_name": "GLIMÅKRA ÄLGSKÖTSELOMRÅDE",
+      "area_name_status": "observed_name",
+      "county": "Skåne län",
+      "afo_name": "Nordöstra älgförvaltningsområdet",
+      "boundary_mode": "current",
+      "identity_status": "provisional",
+      "first_observed_snapshot": "2026-11-06",
+      "last_observed_snapshot": "2026-12-06",
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+    },
+    {
+      "area_uid": "ALG-AREA-000025",
+      "area_key": "sk-ne-l-n-12-65-05-006",
+      "source_system": "lansstyrelsen_algdata",
+      "source_identifiers": {
+        "portal_area_id": "723247",
+        "official_display_id": "12-65-05-006"
+      },
+      "area_name": "12-65-05-006",
+      "area_name_status": "unresolved_or_identifier_fallback",
+      "county": "Skåne län",
+      "afo_name": "Södra älgförvaltningsområdet",
+      "boundary_mode": "current",
+      "identity_status": "provisional",
+      "first_observed_snapshot": "2026-11-06",
+      "last_observed_snapshot": "2026-12-06",
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+    },
+    {
+      "area_uid": "ALG-AREA-000026",
+      "area_key": "v-sterbottens-l-n-24-04-01-099-a",
+      "source_system": "lansstyrelsen_algdata",
+      "source_identifiers": {
+        "portal_area_id": "722695",
+        "official_display_id": "24-04-01-099-A"
+      },
+      "area_name": "ABBORRTJÄRNS VILTVÅRDSOMRÅDE",
+      "area_name_status": "observed_name",
+      "county": "Västerbottens län",
+      "afo_name": "Sydöstra älgförvaltningsområdet",
+      "boundary_mode": "current",
+      "identity_status": "provisional",
+      "first_observed_snapshot": "2026-11-06",
+      "last_observed_snapshot": "2026-12-06",
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+    },
+    {
+      "area_uid": "ALG-AREA-000027",
+      "area_key": "v-sterbottens-l-n-24-18-01-004-a",
+      "source_system": "lansstyrelsen_algdata",
+      "source_identifiers": {
+        "portal_area_id": "772548",
+        "official_display_id": "24-18-01-004-A"
+      },
+      "area_name": "Adak VVO",
+      "area_name_status": "observed_name",
+      "county": "Västerbottens län",
+      "afo_name": "Nordvästra älgförvaltningsområdet",
+      "boundary_mode": "current",
+      "identity_status": "provisional",
+      "first_observed_snapshot": "2026-11-06",
+      "last_observed_snapshot": "2026-12-06",
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+    },
+    {
+      "area_uid": "ALG-AREA-000028",
+      "area_key": "v-sterbottens-l-n-24-62-03-002-a",
+      "source_system": "lansstyrelsen_algdata",
+      "source_identifiers": {
+        "portal_area_id": "719152",
+        "official_display_id": "24-62-03-002-A"
+      },
+      "area_name": "Arasjö jaktområde",
+      "area_name_status": "observed_name",
+      "county": "Västerbottens län",
+      "afo_name": "Sydvästra älgförvaltningsområdet",
+      "boundary_mode": "current",
+      "identity_status": "provisional",
+      "first_observed_snapshot": "2026-11-06",
+      "last_observed_snapshot": "2026-12-06",
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+    },
+    {
+      "area_uid": "ALG-AREA-000029",
+      "area_key": "v-sterbottens-l-n-24-81-01-002-a",
+      "source_system": "lansstyrelsen_algdata",
+      "source_identifiers": {
+        "portal_area_id": "719644",
+        "official_display_id": "24-81-01-002-A"
+      },
+      "area_name": "AJAUR VILTVÅRDSOMRÅDE",
+      "area_name_status": "observed_name",
+      "county": "Västerbottens län",
+      "afo_name": "Mellersta älgförvaltningsområdet",
+      "boundary_mode": "current",
+      "identity_status": "provisional",
+      "first_observed_snapshot": "2026-11-06",
+      "last_observed_snapshot": "2026-12-06",
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+    },
+    {
+      "area_uid": "ALG-AREA-000030",
+      "area_key": "v-sterbottens-l-n-24-82-10-003-a",
+      "source_system": "lansstyrelsen_algdata",
+      "source_identifiers": {
+        "portal_area_id": "720118",
+        "official_display_id": "24-82-10-003-A"
+      },
+      "area_name": "BJURÖKLUBBS JAKTLAG",
+      "area_name_status": "observed_name",
+      "county": "Västerbottens län",
+      "afo_name": "Nordöstra älgförvaltningsområdet",
+      "boundary_mode": "current",
+      "identity_status": "provisional",
+      "first_observed_snapshot": "2026-11-06",
+      "last_observed_snapshot": "2026-12-06",
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+    }
+  ]
+}
