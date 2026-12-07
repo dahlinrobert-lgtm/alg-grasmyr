@@ -5,7 +5,10 @@ import argparse, csv, hashlib, json, re, shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
-from scripts.area_identity import resolve_candidate_identity
+try:
+    from scripts.area_identity import resolve_candidate_identity
+except ModuleNotFoundError:  # Direct execution as: python scripts/archive_geographic_pilot.py
+    from area_identity import resolve_candidate_identity
 
 
 def sha256(path: Path) -> str:
