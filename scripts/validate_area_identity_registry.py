@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Validate the repository-owned regional Älgdata area identity registry."""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_REGISTRY = ROOT / "data" / "regional_area_identity_registry.json"
+UID_RE = re.compile(r"^ALG-AREA-\\d{6}$")
+
+
+def validate_registry(payload: dict) -> list[str]:
+    errors: list[str] = []
+    if payload.get("schema_version") != 1:
+        errors.append("unsupported schema_version")
+    areas = payload.get("areas")
+    if not isinstance(areas, list) or not areas:
+        return errors + ["areas must be a non-empty list"]
+
+    seen_uid: set[str] = set()
+    seen_key: set[str] = set()
+    seen_portal: set[str] = set()
+    for index, area in enumerate(areas):
+        prefix = f"areas[{index}]"
+        if not isinstance(area, dict):
+            errors.append(f"{prefix} must be an object")
+            continue
+        uid = str(area.get("area_uid", ""))
+        key = str(area.get("area_key", ""))
+        portal_id = str((area.get("source_identifiers") or {}).get("portal_area_id", ""))
+        display_id = (area.get("source_identifiers") or {}).get("official_display_id")
+        if not UID_RE.fullmatch(uid):
+            errors.append(f"{prefix}: invalid area_uid {uid!r}")
+        if uid in seen_uid:
+            errors.append(f"{prefix}: duplicate area_uid {uid}")
+        seen_uid.add(uid)
+        if not key:
+            errors.append(f"{prefix}: missing legacy area_key")
+        elif key in seen_key:
+            errors.append(f"{prefix}: duplicate area_key {key}")
+        seen_key.add(key)
+        if not portal_id.isdigit():
+            errors.append(f"{prefix}: portal_area_id must contain digits")
+        elif portal_id in seen_portal:
+            errors.append(f"{prefix}: duplicate current portal_area_id {portal_id}")
+        seen_portal.add(portal_id)
+        if display_id is not None and not str(display_id).strip():
+            errors.append(f"{prefix}: official_display_id must be null or non-empty")
+        if area.get("identity_status") not in {"provisional", "verified", "retired"}:
+            errors.append(f"{prefix}: invalid identity_status")
+        if area.get("boundary_mode") not in {"current", "historical", "unknown"}:
+            errors.append(f"{prefix}: invalid boundary_mode")
+        if area.get("area_name_status") not in {"observed_name", "unresolved_or_identifier_fallback", "unknown"}:
+            errors.append(f"{prefix}: invalid area_name_status")
+    return errors
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY)
+    args = parser.parse_args()
+    try:
+        payload = json.loads(args.registry.read_text(encoding="utf-8"))
+    except Exception as exc:
+        print(json.dumps({"valid": False, "errors": [f"cannot read registry: {exc}"]}, ensure_ascii=False))
+        return 1
+    errors = validate_registry(payload)
+    print(json.dumps({
+        "valid": not errors,
+        "area_count": len(payload.get("areas", [])) if isinstance(payload.get("areas"), list) else 0,
+        "unique_area_uid_count": len({x.get("area_uid") for x in payload.get("areas", []) if isinstance(x, dict)}),
+        "errors": errors,
+    }, ensure_ascii=False, indent=2))
+    return 0 if not errors else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
