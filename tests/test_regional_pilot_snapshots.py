@@ -112,6 +112,19 @@ class RegionalPilotSnapshotTests(unittest.TestCase):
             path=next(out.rglob("*.csv")); path.write_text("tampered",encoding="utf-8")
             self.assertTrue(any("SHA-256" in e for e in validate_root(out)))
 
+
+    def test_rejects_area_uid_change_within_same_area_history(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); pilot=root/"pilot"; pilot.mkdir(); out=root/"history"
+            registry = self.make_pilot(pilot)
+            archive_pilot(pilot,out,datetime(2026,11,6,6,0,tzinfo=timezone.utc),identity_registry_path=registry)
+            archive_pilot(pilot,out,datetime(2026,11,7,6,0,tzinfo=timezone.utc),identity_registry_path=registry)
+            second_meta = next(out.rglob("2026-11-07.json"))
+            payload = json.loads(second_meta.read_text(encoding="utf-8"))
+            payload["area_uid"] = "ALG-AREA-000002"
+            second_meta.write_text(json.dumps(payload), encoding="utf-8")
+            self.assertTrue(any("area_uid changed" in error for error in validate_root(out)))
+
     def test_refuses_incomplete_pilot(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp); pilot=root/"pilot"; pilot.mkdir()
