@@ -23,7 +23,7 @@ class RegionalPilotSnapshotTests(unittest.TestCase):
         (root / "selected_candidates.json").write_text(json.dumps({"candidates":[candidate]}), encoding="utf-8")
         registry = root / "area_identity_registry.json"
         registry.write_text(json.dumps({"schema_version": 1, "areas": [{
-            "area_uid": "ALG-AREA-000001", "area_key": "test-lan-12-34-56-a",
+            "area_uid": "ALG-AREA-000001", "area_key": "test-l-n-12-34-56-a",
             "source_identifiers": {"portal_area_id": "123456", "official_display_id": "12-34-56-A"},
             "county": "Test län", "identity_status": "provisional",
             "boundary_mode": "current", "area_name_status": "observed_name"
