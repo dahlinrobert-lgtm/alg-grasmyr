@@ -10,7 +10,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-from scripts.area_identity import enrich_candidates
+try:
+    from scripts.area_identity import enrich_candidates
+except ModuleNotFoundError:  # Direct execution as: python scripts/run_geographic_pilot.py
+    from area_identity import enrich_candidates
 
 DEFAULT_COUNTIES = [
     "Norrbottens län",
