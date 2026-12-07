@@ -26,6 +26,7 @@ class RegionalDashboardExportTests(unittest.TestCase):
                 "fallda_kalvar_totalt": "0",
             })
         (folder / f"{date}.json").write_text(json.dumps({
+            "area_uid": "ALG-AREA-000001",
             "area_key": folder.name,
             "area_id": "123",
             "area_display_id": "20-21-03-030-A",
@@ -45,6 +46,7 @@ class RegionalDashboardExportTests(unittest.TestCase):
             self.assertEqual(area["first_observed_positive_date"], "2026-11-07")
             self.assertEqual(area["latest_observed_increase_date"], "2026-11-07")
             self.assertEqual(area["latest_total"], 3)
+            self.assertEqual(area["area_uid"], "ALG-AREA-000001")
             self.assertEqual(area["latest_delta"], 3)
 
     def test_no_increase_does_not_invent_an_increase_date(self):
@@ -82,7 +84,7 @@ class RegionalDashboardExportTests(unittest.TestCase):
             root=Path(tmp); snapshots=root/"snapshots"; snapshots.mkdir()
             statuses=root/"status"; folder=statuses/"skane-lan-12-10-07-105-a"; folder.mkdir(parents=True)
             (folder/"2026-11-11.json").write_text(json.dumps({
-                "area_key":folder.name,"area_id":"718250","area_display_id":"12-10-07-105-Ä",
+                "area_uid":"ALG-AREA-000025","area_key":folder.name,"area_id":"718250","area_display_id":"12-10-07-105-Ä",
                 "area_name":"Glimåkra älgskötselområde","county":"Skåne län",
                 "afo":"Nordöstra älgförvaltningsområdet","hunting_season":"2026/2027",
                 "snapshot_date_utc":"2026-11-11","observation_status":"no_reported_data",
@@ -92,6 +94,7 @@ class RegionalDashboardExportTests(unittest.TestCase):
             self.assertEqual(payload["area_count"],1)
             area=payload["areas"][0]
             self.assertEqual(area["latest_observation_status"],"no_reported_data")
+            self.assertEqual(area["area_uid"], "ALG-AREA-000025")
             self.assertIsNone(area["latest_total"])
             self.assertEqual(area["snapshot_count"],0)
 
