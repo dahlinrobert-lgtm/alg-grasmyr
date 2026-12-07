@@ -65,6 +65,7 @@ def build_area(folder: Path) -> dict:
 
     latest = snapshots[-1] if snapshots else None
     return {
+        "area_uid": latest_meta.get("area_uid"),
         "area_key": folder.name,
         "area_id": latest_meta.get("area_id"),
         "area_display_id": latest_meta.get("area_display_id"),
@@ -103,6 +104,7 @@ def build_export(root: Path, status_root: Path | None = None) -> dict:
             area = areas_by_key.get(folder.name)
             if area is None:
                 area = {
+                    "area_uid": latest_status.get("area_uid"),
                     "area_key": folder.name, "area_id": latest_status.get("area_id"),
                     "area_display_id": latest_status.get("area_display_id"),
                     "area_name": latest_status.get("area_name") or latest_status.get("area_display_id") or folder.name,
@@ -114,6 +116,7 @@ def build_export(root: Path, status_root: Path | None = None) -> dict:
                     "latest_total": None, "latest_delta": None, "slutrapporterat": None, "snapshots": []
                 }
                 areas_by_key[folder.name] = area
+            area["area_uid"] = latest_status.get("area_uid") or area.get("area_uid")
             area["latest_observation_status"] = latest_status.get("observation_status")
             area["latest_observation_date"] = latest_status.get("snapshot_date_utc")
             area["latest_data_status"] = latest_status.get("data_status")

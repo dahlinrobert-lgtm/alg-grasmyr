@@ -10,6 +10,11 @@ import subprocess
 import sys
 from pathlib import Path
 
+try:
+    from scripts.area_identity import enrich_candidates
+except ModuleNotFoundError:  # Direct execution as: python scripts/run_geographic_pilot.py
+    from area_identity import enrich_candidates
+
 DEFAULT_COUNTIES = [
     "Norrbottens län",
     "Västerbottens län",
@@ -112,6 +117,8 @@ def main() -> int:
     args = parser.parse_args()
 
     candidates, missing, collisions = select_candidates(args.catalog, args.counties, args.min_end_year, args.areas_per_county)
+    # Only entities already reviewed into the repository registry may enter the daily pilot.
+    candidates = enrich_candidates(candidates)
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "selected_candidates.json").write_text(
         json.dumps({"counties_requested": args.counties, "missing_counties": missing,
@@ -149,6 +156,7 @@ def main() -> int:
             "county": candidate["county"],
             "afo_name": candidate["afo_name"],
             "area_id": area_id,
+            "area_uid": candidate["area_uid"],
             "area_label_catalogue": candidate.get("area_label_raw", ""),
             "boundary_mode": "current",
             "requested_from_year": start,

@@ -5,6 +5,11 @@ import argparse, csv, hashlib, json, re, shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
+try:
+    from scripts.area_identity import resolve_candidate_identity
+except ModuleNotFoundError:  # Direct execution as: python scripts/archive_geographic_pilot.py
+    from area_identity import resolve_candidate_identity
+
 
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -36,7 +41,8 @@ def area_key(candidate: dict) -> str:
 
 
 def archive_pilot(pilot_dir: Path, output_root: Path, captured_at: datetime | None = None,
-                  intraday_root: Path | None = None, status_root: Path | None = None) -> dict:
+                  intraday_root: Path | None = None, status_root: Path | None = None,
+                  identity_registry_path: Path | None = None) -> dict:
     captured_at = captured_at or datetime.now(timezone.utc)
     date = captured_at.date().isoformat()
     summary = json.loads((pilot_dir / "pilot_summary.json").read_text(encoding="utf-8"))
@@ -81,7 +87,13 @@ def archive_pilot(pilot_dir: Path, output_root: Path, captured_at: datetime | No
             raise ValueError(f"{portal_id}: report season mismatch")
         if report.get("errors"):
             raise ValueError(f"{portal_id}: portal report contains errors: {report.get('errors')}")
+        identity = resolve_candidate_identity(candidate, identity_registry_path)
+        area_uid = identity["area_uid"]
+        if candidate.get("area_uid") != area_uid:
+            raise ValueError(f"{portal_id}: selected candidate is missing or has a conflicting area_uid")
         key = area_key(candidate)
+        if key != identity["area_key"]:
+            raise ValueError(f"{portal_id}: archive key differs from registered legacy area_key")
         if not result.get("data_available"):
             if (result.get("data_status") not in {"no_rendered_table", "no_rendered_rows", "unrecognized_table_structure"}
                     or int(result.get("data_csv_rows", -1)) != 0
@@ -94,7 +106,7 @@ def archive_pilot(pilot_dir: Path, output_root: Path, captured_at: datetime | No
             status = {
                 "snapshot_date_utc": date, "captured_at_utc": captured_at.isoformat(),
                 "observation_status": "no_reported_data", "data_status": result["data_status"],
-                "source": "Länsstyrelsernas Älgdata statistikportal", "area_key": key,
+                "source": "Länsstyrelsernas Älgdata statistikportal", "area_uid": area_uid, "area_key": key,
                 "area_id": portal_id, "area_display_id": candidate.get("area_display_id", ""),
                 "area_name": candidate.get("area_name", ""), "county": candidate["county"],
                 "afo": candidate["afo_name"], "hunting_season": "2026/2027", "row_count": 0,
@@ -147,6 +159,7 @@ def archive_pilot(pilot_dir: Path, output_root: Path, captured_at: datetime | No
                 "captured_at_utc": captured_at.isoformat(),
                 "observation_type": "same_day_change",
                 "source": "Länsstyrelsernas Älgdata statistikportal",
+                "area_uid": area_uid,
                 "area_key": key,
                 "area_id": portal_id,
                 "area_display_id": candidate.get("area_display_id", ""),
@@ -182,6 +195,7 @@ def archive_pilot(pilot_dir: Path, output_root: Path, captured_at: datetime | No
             "captured_at_utc": captured_at.isoformat(),
             "source": "Länsstyrelsernas Älgdata statistikportal",
             "source_url": "https://algdata-apps.lansstyrelsen.se/algdata-apps-stat/",
+            "area_uid": area_uid,
             "area_key": key,
             "area_id": portal_id,
             "area_display_id": candidate.get("area_display_id", ""),

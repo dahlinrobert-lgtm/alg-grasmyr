@@ -6,6 +6,7 @@ from datetime import datetime
 from pathlib import Path
 
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+UID_RE = re.compile(r"^ALG-AREA-\d{6}$")
 
 
 def read_one(path: Path) -> dict[str, str]:
@@ -31,7 +32,7 @@ def validate_area(folder: Path) -> list[str]:
     jsons = {p.stem: p for p in folder.glob("*.json")}
     if set(csvs) != set(jsons):
         errors.append(f"{folder.name}: CSV/JSON date pairs do not match")
-    previous_row, previous_name, previous_area_id = {}, None, None
+    previous_row, previous_name, previous_area_id, previous_area_uid = {}, None, None, None
     for date in sorted(set(csvs) & set(jsons)):
         cp, jp = csvs[date], jsons[date]
         if not DATE_RE.fullmatch(date):
@@ -58,6 +59,14 @@ def validate_area(folder: Path) -> list[str]:
             errors.append(f"{folder.name}/{date}: area_key differs from directory")
         if not meta.get("area_id") or not meta.get("area_display_id"):
             errors.append(f"{folder.name}/{date}: missing portal or display identity")
+        area_uid = meta.get("area_uid")
+        if area_uid is not None:
+            if not UID_RE.fullmatch(str(area_uid)):
+                errors.append(f"{folder.name}/{date}: invalid area_uid {area_uid!r}")
+            if previous_area_uid is not None and area_uid != previous_area_uid:
+                errors.append(f"{folder.name}/{date}: area_uid changed within one archived area")
+        elif previous_area_uid is not None:
+            errors.append(f"{folder.name}/{date}: area_uid missing after identity migration")
         if meta.get("hunting_season") != "2026/2027":
             errors.append(f"{folder.name}/{date}: unexpected hunting season")
         if meta.get("boundary_mode") != "current" or meta.get("report_id") != "4":
@@ -79,6 +88,8 @@ def validate_area(folder: Path) -> list[str]:
         if previous_area_id and meta.get("previous_area_id") != previous_area_id:
             errors.append(f"{folder.name}/{date}: previous portal ID lineage mismatch")
         previous_row, previous_name, previous_area_id = row, cp.name, meta.get("area_id")
+        if area_uid is not None and UID_RE.fullmatch(str(area_uid)):
+            previous_area_uid = area_uid
     return errors
 
 
@@ -103,6 +114,8 @@ def validate_intraday_root(root: Path) -> list[str]:
                     row = read_one(csv_path)
                     if meta.get("area_key") != area_dir.name or meta.get("snapshot_date_utc") != date_dir.name:
                         errors.append(f"{area_dir.name}/{date_dir.name}/{stem}: identity/date mismatch")
+                    if meta.get("area_uid") is not None and not UID_RE.fullmatch(str(meta.get("area_uid"))):
+                        errors.append(f"{area_dir.name}/{date_dir.name}/{stem}: invalid area_uid")
                     if meta.get("observation_type") != "same_day_change" or meta.get("row_count") != 1:
                         errors.append(f"{area_dir.name}/{date_dir.name}/{stem}: invalid observation metadata")
                     if row.get("slutrapporterat") not in {"Ja", "Nej"}:
@@ -126,6 +139,8 @@ def validate_status_root(root: Path) -> list[str]:
                     errors.append(f"{area_dir.name}/{status_path.name}: invalid no-data status")
                 if meta.get("area_key") != area_dir.name or meta.get("snapshot_date_utc") != status_path.stem:
                     errors.append(f"{area_dir.name}/{status_path.name}: identity/date mismatch")
+                if meta.get("area_uid") is not None and not UID_RE.fullmatch(str(meta.get("area_uid"))):
+                    errors.append(f"{area_dir.name}/{status_path.name}: invalid area_uid")
                 if meta.get("row_count") != 0 or meta.get("data_status") not in {"no_rendered_table", "no_rendered_rows", "unrecognized_table_structure"}:
                     errors.append(f"{area_dir.name}/{status_path.name}: invalid no-data metadata")
                 captured = datetime.fromisoformat(str(meta.get("captured_at_utc", "")).replace("Z", "+00:00"))
