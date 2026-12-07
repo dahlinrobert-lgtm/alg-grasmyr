@@ -6,6 +6,7 @@ from datetime import datetime
 from pathlib import Path
 
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+UID_RE = re.compile(r"^ALG-AREA-\d{6}$")
 
 
 def read_one(path: Path) -> dict[str, str]:
