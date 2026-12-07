@@ -16,11 +16,18 @@ class RegionalPilotSnapshotTests(unittest.TestCase):
         folder.mkdir(parents=True, exist_ok=True)
         candidate = {
             "county": "Test län", "afo_name": "Test ÄFO",
-            "area_portal_id": "123456", "area_display_id": "12-34-56-A",
+            "area_portal_id": "123456", "area_display_id": "12-34-56-A", "area_uid": "ALG-AREA-000001",
             "area_name": "Testområde", "area_label_raw": "12-34-56-A - Testområde",
             "from_year": "2026/2027", "to_year": "2026/2027",
         }
         (root / "selected_candidates.json").write_text(json.dumps({"candidates":[candidate]}), encoding="utf-8")
+        registry = root / "area_identity_registry.json"
+        registry.write_text(json.dumps({"schema_version": 1, "areas": [{
+            "area_uid": "ALG-AREA-000001", "area_key": "test-lan-12-34-56-a",
+            "source_identifiers": {"portal_area_id": "123456", "official_display_id": "12-34-56-A"},
+            "county": "Test län", "identity_status": "provisional",
+            "boundary_mode": "current", "area_name_status": "observed_name"
+        }]}), encoding="utf-8")
         row = {"registreringsnummer":"12-34-56-A","jaktomradesnamn":"Testområde",
                "slutrapporterat":"Nej","fallda_totalt":total,"avskjutningsmal_totalt":"10"}
         csv_path = folder / "report.csv"
@@ -37,15 +44,16 @@ class RegionalPilotSnapshotTests(unittest.TestCase):
                  "portal_selection_success_count":1,"data_available_count":1,"data_row_count":1,
                  "failure_count":0,"identity_collisions":[]}
         (root/"pilot_summary.json").write_text(json.dumps(summary),encoding="utf-8")
+        return registry
 
     def test_archives_immutable_snapshot_and_validates(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp); pilot=root/"pilot"; pilot.mkdir(); out=root/"history"
-            self.make_pilot(pilot)
-            first=archive_pilot(pilot,out,datetime(2026,11,6,6,0,tzinfo=timezone.utc))
+            registry = self.make_pilot(pilot)
+            first=archive_pilot(pilot,out,datetime(2026,11,6,6,0,tzinfo=timezone.utc),identity_registry_path=registry)
             self.assertEqual(first["archived_count"],1)
             self.assertEqual(validate_root(out),[])
-            second=archive_pilot(pilot,out,datetime(2026,11,6,7,0,tzinfo=timezone.utc))
+            second=archive_pilot(pilot,out,datetime(2026,11,6,7,0,tzinfo=timezone.utc),identity_registry_path=registry)
             self.assertEqual(second["unchanged_count"],1)
             self.assertEqual(validate_root(out),[])
 
@@ -56,7 +64,7 @@ class RegionalPilotSnapshotTests(unittest.TestCase):
             archive_pilot(pilot,out,datetime(2026,11,6,6,0,tzinfo=timezone.utc))
             self.make_pilot(pilot,"4")
             intraday = root / "intraday"
-            result = archive_pilot(pilot,out,datetime(2026,11,6,7,0,tzinfo=timezone.utc),intraday_root=intraday)
+            result = archive_pilot(pilot,out,datetime(2026,11,6,7,0,tzinfo=timezone.utc),intraday_root=intraday,identity_registry_path=registry)
             self.assertEqual(result["intraday_archived_count"],1)
             daily = next(out.rglob("2026-11-06.csv"))
             self.assertEqual(read_csv_total(daily),"3")
@@ -84,7 +92,7 @@ class RegionalPilotSnapshotTests(unittest.TestCase):
             summary["results"][0]["data_status"]="no_rendered_rows"
             (pilot/"pilot_summary.json").write_text(json.dumps(summary),encoding="utf-8")
             status_root=root/"status"
-            result=archive_pilot(pilot,out,datetime(2026,11,11,10,0,tzinfo=timezone.utc),status_root=status_root)
+            result=archive_pilot(pilot,out,datetime(2026,11,11,10,0,tzinfo=timezone.utc),status_root=status_root,identity_registry_path=registry)
             self.assertEqual(result["no_data_count"],1)
             self.assertEqual(list(out.rglob("*.csv")),[])
             status=json.loads(next(status_root.rglob("*.json")).read_text())
@@ -107,7 +115,7 @@ class RegionalPilotSnapshotTests(unittest.TestCase):
             summary["failure_count"]=1
             (pilot/"pilot_summary.json").write_text(json.dumps(summary))
             with self.assertRaises(ValueError):
-                archive_pilot(pilot,root/"history",datetime(2026,11,6,6,0,tzinfo=timezone.utc))
+                archive_pilot(pilot,root/"history",datetime(2026,11,6,6,0,tzinfo=timezone.utc),identity_registry_path=registry)
 
 
 if __name__ == "__main__":
