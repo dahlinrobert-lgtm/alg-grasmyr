@@ -38,7 +38,8 @@ def area_key(candidate: dict) -> str:
 
 
 def archive_pilot(pilot_dir: Path, output_root: Path, captured_at: datetime | None = None,
-                  intraday_root: Path | None = None, status_root: Path | None = None) -> dict:
+                  intraday_root: Path | None = None, status_root: Path | None = None,
+                  identity_registry_path: Path | None = None) -> dict:
     captured_at = captured_at or datetime.now(timezone.utc)
     date = captured_at.date().isoformat()
     summary = json.loads((pilot_dir / "pilot_summary.json").read_text(encoding="utf-8"))
@@ -83,7 +84,7 @@ def archive_pilot(pilot_dir: Path, output_root: Path, captured_at: datetime | No
             raise ValueError(f"{portal_id}: report season mismatch")
         if report.get("errors"):
             raise ValueError(f"{portal_id}: portal report contains errors: {report.get('errors')}")
-        identity = resolve_candidate_identity(candidate)
+        identity = resolve_candidate_identity(candidate, identity_registry_path)
         area_uid = identity["area_uid"]
         if candidate.get("area_uid") != area_uid:
             raise ValueError(f"{portal_id}: selected candidate is missing or has a conflicting area_uid")
