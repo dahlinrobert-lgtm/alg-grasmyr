@@ -100,6 +100,7 @@ class AreaIdentityIntegrationTests(unittest.TestCase):
         self.assertEqual(record["area_uid"], "ALG-AREA-000031")
         self.assertEqual(record["missing_attribute_codes"]["afo_name"], MISSING_ATTRIBUTE_CODE)
         self.assertEqual(record["missing_attribute_codes"]["area_type"], MISSING_ATTRIBUTE_CODE)
+        self.assertEqual(record["missing_attribute_codes"]["official_display_id"], MISSING_ATTRIBUTE_CODE)
         self.assertIsNone(record["source_identifiers"]["portal_area_id"])
 
     def test_new_identity_requires_explicit_approval(self):
