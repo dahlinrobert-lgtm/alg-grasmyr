@@ -39,3 +39,12 @@ python scripts/validate_area_identity_registry.py
 python -m unittest tests.test_area_identity_registry
 python -m unittest tests.test_area_identity_integration
 ```
+
+
+## Reviewed portal-ID aliases
+
+A source portal ID may change while the tracked reporting entity remains the same. The old ID is retained as history and the new ID is added to the existing registry record only through an explicit reviewed alias entry. Each alias records the portal ID, source system, validity start, status, evidence and approval reference.
+
+Alias registration requires exactly one normalized fingerprint match and consistency of county and official display ID where supplied. Zero or multiple matches fail closed. Alias approval returns a proposed registry payload; it does not write the registry. The registry validator rejects duplicate IDs across primary identifiers and aliases, and requires evidence and an approval reference. Resolution accepts only an approved alias and rechecks the fingerprint and available attributes on every use.
+
+A missing portal ID is different from a missing optional descriptive attribute. The internal identity can be investigated by fingerprint, but source-statistics retrieval still requires a source portal ID. Fingerprint-only matches therefore remain review candidates and never silently resolve production source selection. Missing optional attributes remain null/empty with sentinel code 0; code 0 is not part of the fingerprint.
