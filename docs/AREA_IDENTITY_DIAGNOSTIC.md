@@ -42,3 +42,18 @@ The CLI now adds the repository root to `sys.path`, the workflow invokes it
 as a module, and a subprocess regression test verifies that a missing requested
 portal ID produces a successful diagnostic report with
 `missing_requested_portal_ids` rather than failing the workflow.
+
+
+## Run 2 result (2026-12-11)
+
+Manual diagnostic run [#2](https://github.com/dahlinrobert-lgtm/alg-grasmyr/actions/runs/48754056584) completed successfully after the CLI import-path correction. Its tests passed, and the six-county selector crawl returned 3,714 observations / 1,857 unique portal IDs (1,857 current and 1,857 historical), 92 AFO combinations, and zero discovery errors.
+
+The requested portal ID `719375` had zero observations in the fresh catalogue and is listed in `missing_requested_portal_ids`. The report records registry schema v2 with 30 areas and confirms zero identity allocations, registry writes, statistics downloads, and snapshot writes. This is evidence that the ID was absent from this particular crawl; it does not establish why daily run #44 encountered it.
+
+## Daily run #44 discrepancy and evidence retention
+
+Daily run [#44](https://github.com/dahlinrobert-lgtm/alg-grasmyr/actions/runs/48694237510) used the same `discover_national_areas.py` and daily workflow file revisions as diagnostic run #2, but its selector crawl reported 3,717 observations / 1,860 unique portal IDs. Its artifact did not include the selector catalogue, so the three additional observations cannot be identified retrospectively. The available evidence does not establish whether the difference came from transient source options, selector timing/state, or another runtime condition.
+
+PR [#97](https://github.com/dahlinrobert-lgtm/alg-grasmyr/pull/97) adds the selector CSV and JSON to every daily pilot artifact, including failed runs. Future failures will therefore preserve the exact catalogue used by the run for comparison.
+
+Do not infer that `719375` is a new or historical area, and do not allocate an identity, from these counts alone. Keep the production identity gate in place until an observed source record can be reviewed and the discrepancy is better understood.
