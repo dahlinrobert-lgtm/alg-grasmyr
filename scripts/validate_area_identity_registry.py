@@ -51,7 +51,7 @@ def validate_registry(payload: dict) -> list[str]:
         if portal_id:
             if not portal_id.isdigit():
                 errors.append(f"{prefix}: portal_area_id must contain digits or be null")
-            elif portal_id in seen_portal:
+            elif portal_id in seen_portal or portal_id in seen_alias_portal:
                 errors.append(f"{prefix}: duplicate current portal_area_id {portal_id}")
             seen_portal.add(portal_id)
         aliases = area.get("aliases") or []
