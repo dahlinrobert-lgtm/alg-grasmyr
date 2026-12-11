@@ -103,9 +103,20 @@ def build_identity_record(candidate: dict, registry_payload: dict, *, approved: 
     county = str(candidate.get("county") or "").strip()
     if not county:
         raise ValueError("county is required before assigning an area identity")
+    portal_id = str(candidate.get("area_portal_id") or "").strip() or None
+    if portal_id and any(
+        str((area.get("source_identifiers") or {}).get("portal_area_id") or "") == portal_id
+        for area in registry_payload.get("areas", [])
+    ):
+        raise ValueError(f"portal ID {portal_id!r} is already registered; do not allocate a new identity")
+    existing_matches = find_identity_candidates(candidate, registry_payload)
+    if existing_matches:
+        raise ValueError(
+            f"identity fingerprint already matches {len(existing_matches)} registered area(s); "
+            "resolve/review the existing identity instead of allocating a new ID"
+        )
     area_id = next_area_id(registry_payload)
     uid = f"ALG-AREA-{area_id:06d}"
-    portal_id = str(candidate.get("area_portal_id") or "").strip() or None
     display_id = str(candidate.get("area_display_id") or "").strip() or None
     area_type = str(candidate.get("area_type") or candidate.get("area_type_label") or "").strip() or None
     area_name = str(candidate.get("area_name") or "").strip() or None
