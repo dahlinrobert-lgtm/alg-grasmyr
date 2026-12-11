@@ -14,7 +14,8 @@ UID_RE = re.compile(r"^ALG-AREA-\d{6}$")
 
 def validate_registry(payload: dict) -> list[str]:
     errors: list[str] = []
-    if payload.get("schema_version") != 1:
+    schema_version = payload.get("schema_version")
+    if schema_version not in {1, 2}:
         errors.append("unsupported schema_version")
     areas = payload.get("areas")
     if not isinstance(areas, list) or not areas:
@@ -23,6 +24,8 @@ def validate_registry(payload: dict) -> list[str]:
     seen_uid: set[str] = set()
     seen_key: set[str] = set()
     seen_portal: set[str] = set()
+    seen_area_id: set[int] = set()
+    max_area_id = 0
     for index, area in enumerate(areas):
         prefix = f"areas[{index}]"
         if not isinstance(area, dict):
@@ -30,8 +33,10 @@ def validate_registry(payload: dict) -> list[str]:
             continue
         uid = str(area.get("area_uid", ""))
         key = str(area.get("area_key", ""))
-        portal_id = str((area.get("source_identifiers") or {}).get("portal_area_id", ""))
-        display_id = (area.get("source_identifiers") or {}).get("official_display_id")
+        source_ids = area.get("source_identifiers") or {}
+        portal_value = source_ids.get("portal_area_id")
+        portal_id = str(portal_value or "")
+        display_id = source_ids.get("official_display_id")
         if not UID_RE.fullmatch(uid):
             errors.append(f"{prefix}: invalid area_uid {uid!r}")
         if uid in seen_uid:
@@ -42,11 +47,12 @@ def validate_registry(payload: dict) -> list[str]:
         elif key in seen_key:
             errors.append(f"{prefix}: duplicate area_key {key}")
         seen_key.add(key)
-        if not portal_id.isdigit():
-            errors.append(f"{prefix}: portal_area_id must contain digits")
-        elif portal_id in seen_portal:
-            errors.append(f"{prefix}: duplicate current portal_area_id {portal_id}")
-        seen_portal.add(portal_id)
+        if portal_id:
+            if not portal_id.isdigit():
+                errors.append(f"{prefix}: portal_area_id must contain digits or be null")
+            elif portal_id in seen_portal:
+                errors.append(f"{prefix}: duplicate current portal_area_id {portal_id}")
+            seen_portal.add(portal_id)
         if display_id is not None and not str(display_id).strip():
             errors.append(f"{prefix}: official_display_id must be null or non-empty")
         if area.get("identity_status") not in {"provisional", "verified", "retired"}:
@@ -55,6 +61,26 @@ def validate_registry(payload: dict) -> list[str]:
             errors.append(f"{prefix}: invalid boundary_mode")
         if area.get("area_name_status") not in {"observed_name", "unresolved_or_identifier_fallback", "unknown"}:
             errors.append(f"{prefix}: invalid area_name_status")
+        if schema_version == 2:
+            area_id = area.get("area_id")
+            if not isinstance(area_id, int) or isinstance(area_id, bool) or area_id < 1:
+                errors.append(f"{prefix}: area_id must be a positive integer")
+            elif area_id in seen_area_id:
+                errors.append(f"{prefix}: duplicate area_id {area_id}")
+            else:
+                seen_area_id.add(area_id)
+                max_area_id = max(max_area_id, area_id)
+            missing_codes = area.get("missing_attribute_codes", {})
+            if not isinstance(missing_codes, dict):
+                errors.append(f"{prefix}: missing_attribute_codes must be an object")
+            elif any(value != 0 for value in missing_codes.values()):
+                errors.append(f"{prefix}: missing attribute sentinel code must be 0")
+    if schema_version == 2:
+        next_id = payload.get("next_area_id")
+        if not isinstance(next_id, int) or next_id <= max_area_id:
+            errors.append("next_area_id must be an integer greater than every assigned area_id")
+        if payload.get("identity_policy", {}).get("missing_attribute_code") != 0:
+            errors.append("identity_policy.missing_attribute_code must be 0")
     return errors
 
 
@@ -72,6 +98,8 @@ def main() -> int:
         "valid": not errors,
         "area_count": len(payload.get("areas", [])) if isinstance(payload.get("areas"), list) else 0,
         "unique_area_uid_count": len({x.get("area_uid") for x in payload.get("areas", []) if isinstance(x, dict)}),
+        "unique_area_id_count": len({x.get("area_id") for x in payload.get("areas", []) if isinstance(x, dict) and x.get("area_id") is not None}),
+        "next_area_id": payload.get("next_area_id"),
         "errors": errors,
     }, ensure_ascii=False, indent=2))
     return 0 if not errors else 1

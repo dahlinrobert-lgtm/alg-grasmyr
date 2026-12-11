@@ -2,28 +2,33 @@
 
 ## Purpose
 
-The repository-owned `area_uid` is the durable identity used to connect observations for a tracked Älgdata reporting entity. It is independent of Länsstyrelsen's portal ID, official display ID, area name, county label, and the legacy storage key.
+The repository-owned numeric `area_id` and formatted `area_uid` are permanent internal identifiers. They are independent of Länsstyrelsen portal IDs, official display IDs, names, county/AFO labels, geometry and legacy storage keys.
 
-## Current baseline
+## Registry v2 baseline
 
-`data/regional_area_identity_registry.json` contains the 30 entities present in the committed regional pilot dashboard baseline (latest snapshot 2026-12-06). The identifiers are assigned once in this repository and are not computed from source identifiers.
+The registry contains 30 existing entities. Their existing `area_uid` values are preserved byte-for-byte and the numeric `area_id` is the integer suffix of each existing UID (1–30). `next_area_id` is 31. New IDs are monotonic, never renumbered and never reused.
 
-All 30 records initially have `identity_status: provisional`. This means the registry establishes a stable internal reference for the observed reporting entity; it does not certify legal continuity or unchanged geography.
+## Missing attributes and numeric sentinel
 
-## Identity rules
+A missing optional attribute is represented in `missing_attribute_codes` with numeric code `0`. Code 0 means only **unknown/not supplied**. It is not a real area type, name, AFO or county, and it is not evidence that two records describe the same area. The original attribute remains null/empty; we never fabricate a name, type, AFO, official code or portal ID.
 
-- Never regenerate or renumber an existing `area_uid`.
-- Never derive `area_uid` from portal IDs, official IDs, names, county/AFO labels, or geometry.
-- Keep `area_key` as a legacy storage/path key during migration. Do not silently rename existing snapshot folders.
-- Treat portal IDs and official display IDs as source identifiers. If one changes, add a dated, evidenced alias/history entry; do not overwrite the old identifier.
-- A missing name stays unresolved. Never interpret a trailing code suffix (for example `A`) as a name without source evidence.
-- An `area_uid` identifies a reporting entity, not an immutable polygon. Store boundary versions separately.
-- A verified split or merger creates new entity identities and explicit lineage links. Do not merge historical series based only on matching names, codes, or area totals.
-- A missing portal selection or incomplete run is not evidence that an entity ceased to exist.
+The sentinel is deliberately shared across missing values. Giving every missing field a unique number would falsely imply that the missing source value had been observed. The permanent `area_id` is the unique numeric identifier for the area itself.
 
-## Migration plan
+## Matching policy
 
-This first step is additive: it introduces the registry and its validator without changing candidate selection, daily polling, archive paths, snapshots, dashboard output, or workflow configuration. A later reviewed change can attach `area_uid` to selected candidates and snapshot metadata while preserving every existing `area_key`.
+1. Exact known portal ID is checked first, with consistency checks.
+2. If the portal ID is missing or changed, a normalized identity fingerprint may be used as a candidate lookup:
+   - preferred: county + official display ID;
+   - fallback: county + area type + observed area name.
+3. AFO, area, geometry and portal ID are supporting/time-dependent attributes, not permanent fingerprint components. They can change and must be retained as history/evidence.
+4. A fingerprint is a search key, not an area ID and not proof of legal/geographic continuity.
+5. Exactly one candidate may be proposed for review. Zero matches or multiple matches remain unresolved; no automatic identity merge is allowed.
+6. If essential fields are missing, no fingerprint is produced. The entity can receive a new numeric ID only after explicit review/approval, and its missing fields retain sentinel code 0.
+7. Verified splits/mergers create new identities and explicit lineage links. Boundary versions are stored separately.
+
+## Registration and production safety
+
+`build_identity_record` only builds a proposed record and requires `approved=True`; it does not write the registry. It allocates `max(next_area_id, max(existing area_id)+1)`. The current daily pilot remains strict: unknown IDs are not silently registered and cannot enter snapshots until a reviewed registry change is merged. This PR does not alter daily workflow scheduling, archive paths, snapshots, dashboard output or customer publication.
 
 ## Validation
 
@@ -32,4 +37,5 @@ Run:
 ```bash
 python scripts/validate_area_identity_registry.py
 python -m unittest tests.test_area_identity_registry
+python -m unittest tests.test_area_identity_integration
 ```
