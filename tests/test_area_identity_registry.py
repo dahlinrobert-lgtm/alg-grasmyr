@@ -44,6 +44,35 @@ class AreaIdentityRegistryTests(unittest.TestCase):
         errors = validate_registry({"schema_version": 1, "areas": [area]})
         self.assertTrue(any("invalid identity_status" in error for error in errors))
 
+    def test_v2_requires_unique_numeric_ids_and_monotonic_next_id(self):
+        first = self.valid_area()
+        second = self.valid_area("ALG-AREA-000002", "county-002", "124")
+        first["area_id"] = 1
+        second["area_id"] = 2
+        payload = {"schema_version": 2, "next_area_id": 3,
+                   "identity_policy": {"missing_attribute_code": 0},
+                   "areas": [first, second]}
+        self.assertEqual(validate_registry(payload), [])
+
+    def test_v2_rejects_duplicate_numeric_ids(self):
+        first = self.valid_area()
+        second = self.valid_area("ALG-AREA-000002", "county-002", "124")
+        first["area_id"] = 1
+        second["area_id"] = 1
+        payload = {"schema_version": 2, "next_area_id": 2,
+                   "identity_policy": {"missing_attribute_code": 0},
+                   "areas": [first, second]}
+        self.assertTrue(any("duplicate area_id" in error for error in validate_registry(payload)))
+
+    def test_v2_rejects_reused_missing_attribute_codes(self):
+        area = self.valid_area()
+        area["area_id"] = 1
+        area["missing_attribute_codes"] = {"area_type": 7}
+        payload = {"schema_version": 2, "next_area_id": 2,
+                   "identity_policy": {"missing_attribute_code": 0},
+                   "areas": [area]}
+        self.assertTrue(any("sentinel code must be 0" in error for error in validate_registry(payload)))
+
 
 if __name__ == "__main__":
     unittest.main()
