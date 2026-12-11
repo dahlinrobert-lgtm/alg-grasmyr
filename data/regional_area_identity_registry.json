@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "registry_id": "algdata-regional-area-identities",
   "generated_from": {
     "repository": "dahlinrobert-lgtm/alg-grasmyr",
@@ -15,7 +15,10 @@
     "reuse": "Never reuse a retired UID.",
     "external_identifiers": "Portal IDs and official display IDs are time-bounded source identifiers and must be recorded as aliases with evidence when they change.",
     "geography": "An area UID identifies a tracked reporting entity, not an assertion that its boundary is unchanged. Boundary versions and split/merge lineage must be represented separately.",
-    "uncertainty": "Unknown or ambiguous names remain unresolved; do not substitute a code suffix or guessed name."
+    "uncertainty": "Unknown or ambiguous names remain unresolved; do not substitute a code suffix or guessed name.",
+    "missing_attribute_code": 0,
+    "missing_attribute_code_meaning": "Unknown/not supplied; never treat as a real category or as proof that two areas are identical.",
+    "fingerprint": "SHA-256 of normalized stable identity components; used for candidate matching only, never as the permanent area ID."
   },
   "areas": [
     {
@@ -34,7 +37,8 @@
       "identity_status": "provisional",
       "first_observed_snapshot": "2026-11-06",
       "last_observed_snapshot": "2026-12-06",
-      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity.",
+      "area_id": 1
     },
     {
       "area_uid": "ALG-AREA-000002",
@@ -52,7 +56,8 @@
       "identity_status": "provisional",
       "first_observed_snapshot": "2026-11-06",
       "last_observed_snapshot": "2026-12-06",
-      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity.",
+      "area_id": 2
     },
     {
       "area_uid": "ALG-AREA-000003",
@@ -70,7 +75,8 @@
       "identity_status": "provisional",
       "first_observed_snapshot": "2026-11-06",
       "last_observed_snapshot": "2026-12-06",
-      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity.",
+      "area_id": 3
     },
     {
       "area_uid": "ALG-AREA-000004",
@@ -88,7 +94,8 @@
       "identity_status": "provisional",
       "first_observed_snapshot": "2026-11-06",
       "last_observed_snapshot": "2026-12-06",
-      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity.",
+      "area_id": 4
     },
     {
       "area_uid": "ALG-AREA-000005",
@@ -106,7 +113,8 @@
       "identity_status": "provisional",
       "first_observed_snapshot": "2026-11-06",
       "last_observed_snapshot": "2026-12-06",
-      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity.",
+      "area_id": 5
     },
     {
       "area_uid": "ALG-AREA-000006",
@@ -124,7 +132,8 @@
       "identity_status": "provisional",
       "first_observed_snapshot": "2026-11-06",
       "last_observed_snapshot": "2026-12-06",
-      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity.",
+      "area_id": 6
     },
     {
       "area_uid": "ALG-AREA-000007",
@@ -142,7 +151,8 @@
       "identity_status": "provisional",
       "first_observed_snapshot": "2026-11-06",
       "last_observed_snapshot": "2026-12-06",
-      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity.",
+      "area_id": 7
     },
     {
       "area_uid": "ALG-AREA-000008",
@@ -160,7 +170,8 @@
       "identity_status": "provisional",
       "first_observed_snapshot": "2026-11-06",
       "last_observed_snapshot": "2026-12-06",
-      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity.",
+      "area_id": 8
     },
     {
       "area_uid": "ALG-AREA-000009",
@@ -178,7 +189,8 @@
       "identity_status": "provisional",
       "first_observed_snapshot": "2026-11-06",
       "last_observed_snapshot": "2026-12-06",
-      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity.",
+      "area_id": 9
     },
     {
       "area_uid": "ALG-AREA-000010",
@@ -196,7 +208,8 @@
       "identity_status": "provisional",
       "first_observed_snapshot": "2026-11-06",
       "last_observed_snapshot": "2026-12-06",
-      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity.",
+      "area_id": 10
     },
     {
       "area_uid": "ALG-AREA-000011",
@@ -214,7 +227,8 @@
       "identity_status": "provisional",
       "first_observed_snapshot": "2026-11-06",
       "last_observed_snapshot": "2026-12-06",
-      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity.",
+      "area_id": 11
     },
     {
       "area_uid": "ALG-AREA-000012",
@@ -232,7 +246,8 @@
       "identity_status": "provisional",
       "first_observed_snapshot": "2026-11-06",
       "last_observed_snapshot": "2026-12-06",
-      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity.",
+      "area_id": 12
     },
     {
       "area_uid": "ALG-AREA-000013",
@@ -250,7 +265,8 @@
       "identity_status": "provisional",
       "first_observed_snapshot": "2026-11-06",
       "last_observed_snapshot": "2026-12-06",
-      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity.",
+      "area_id": 13
     },
     {
       "area_uid": "ALG-AREA-000014",
@@ -268,7 +284,8 @@
       "identity_status": "provisional",
       "first_observed_snapshot": "2026-11-06",
       "last_observed_snapshot": "2026-12-06",
-      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity.",
+      "area_id": 14
     },
     {
       "area_uid": "ALG-AREA-000015",
@@ -286,7 +303,8 @@
       "identity_status": "provisional",
       "first_observed_snapshot": "2026-11-06",
       "last_observed_snapshot": "2026-12-06",
-      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity.",
+      "area_id": 15
     },
     {
       "area_uid": "ALG-AREA-000016",
@@ -304,7 +322,8 @@
       "identity_status": "provisional",
       "first_observed_snapshot": "2026-11-06",
       "last_observed_snapshot": "2026-12-06",
-      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity.",
+      "area_id": 16
     },
     {
       "area_uid": "ALG-AREA-000017",
@@ -322,7 +341,8 @@
       "identity_status": "provisional",
       "first_observed_snapshot": "2026-11-06",
       "last_observed_snapshot": "2026-12-06",
-      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity.",
+      "area_id": 17
     },
     {
       "area_uid": "ALG-AREA-000018",
@@ -340,7 +360,8 @@
       "identity_status": "provisional",
       "first_observed_snapshot": "2026-11-06",
       "last_observed_snapshot": "2026-12-06",
-      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity.",
+      "area_id": 18
     },
     {
       "area_uid": "ALG-AREA-000019",
@@ -358,7 +379,8 @@
       "identity_status": "provisional",
       "first_observed_snapshot": "2026-11-06",
       "last_observed_snapshot": "2026-12-06",
-      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity.",
+      "area_id": 19
     },
     {
       "area_uid": "ALG-AREA-000020",
@@ -376,7 +398,8 @@
       "identity_status": "provisional",
       "first_observed_snapshot": "2026-11-06",
       "last_observed_snapshot": "2026-12-06",
-      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity.",
+      "area_id": 20
     },
     {
       "area_uid": "ALG-AREA-000021",
@@ -394,7 +417,8 @@
       "identity_status": "provisional",
       "first_observed_snapshot": "2026-11-06",
       "last_observed_snapshot": "2026-12-06",
-      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity.",
+      "area_id": 21
     },
     {
       "area_uid": "ALG-AREA-000022",
@@ -412,7 +436,8 @@
       "identity_status": "provisional",
       "first_observed_snapshot": "2026-11-06",
       "last_observed_snapshot": "2026-12-06",
-      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity.",
+      "area_id": 22
     },
     {
       "area_uid": "ALG-AREA-000023",
@@ -430,7 +455,8 @@
       "identity_status": "provisional",
       "first_observed_snapshot": "2026-11-06",
       "last_observed_snapshot": "2026-12-06",
-      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity.",
+      "area_id": 23
     },
     {
       "area_uid": "ALG-AREA-000024",
@@ -448,7 +474,8 @@
       "identity_status": "provisional",
       "first_observed_snapshot": "2026-11-06",
       "last_observed_snapshot": "2026-12-06",
-      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity.",
+      "area_id": 24
     },
     {
       "area_uid": "ALG-AREA-000025",
@@ -466,7 +493,8 @@
       "identity_status": "provisional",
       "first_observed_snapshot": "2026-11-06",
       "last_observed_snapshot": "2026-12-06",
-      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity.",
+      "area_id": 25
     },
     {
       "area_uid": "ALG-AREA-000026",
@@ -484,7 +512,8 @@
       "identity_status": "provisional",
       "first_observed_snapshot": "2026-11-06",
       "last_observed_snapshot": "2026-12-06",
-      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity.",
+      "area_id": 26
     },
     {
       "area_uid": "ALG-AREA-000027",
@@ -502,7 +531,8 @@
       "identity_status": "provisional",
       "first_observed_snapshot": "2026-11-06",
       "last_observed_snapshot": "2026-12-06",
-      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity.",
+      "area_id": 27
     },
     {
       "area_uid": "ALG-AREA-000028",
@@ -520,7 +550,8 @@
       "identity_status": "provisional",
       "first_observed_snapshot": "2026-11-06",
       "last_observed_snapshot": "2026-12-06",
-      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity.",
+      "area_id": 28
     },
     {
       "area_uid": "ALG-AREA-000029",
@@ -538,7 +569,8 @@
       "identity_status": "provisional",
       "first_observed_snapshot": "2026-11-06",
       "last_observed_snapshot": "2026-12-06",
-      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity.",
+      "area_id": 29
     },
     {
       "area_uid": "ALG-AREA-000030",
@@ -556,7 +588,9 @@
       "identity_status": "provisional",
       "first_observed_snapshot": "2026-11-06",
       "last_observed_snapshot": "2026-12-06",
-      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity."
+      "notes": "UID assigned by this repository. Existing area_key is retained as a legacy storage key. This record does not assert unchanged geographic boundaries or legal continuity.",
+      "area_id": 30
     }
-  ]
+  ],
+  "next_area_id": 31
 }
