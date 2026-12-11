@@ -57,3 +57,19 @@ Daily run [#44](https://github.com/dahlinrobert-lgtm/alg-grasmyr/actions/runs/48
 PR [#97](https://github.com/dahlinrobert-lgtm/alg-grasmyr/pull/97) adds the selector CSV and JSON to every daily pilot artifact, including failed runs. Future failures will therefore preserve the exact catalogue used by the run for comparison.
 
 Do not infer that `719375` is a new or historical area, and do not allocate an identity, from these counts alone. Keep the production identity gate in place until an observed source record can be reviewed and the discrepancy is better understood.
+
+
+## Pilot sample identity audit
+
+The diagnostic workflow also reviews the exact bounded candidate sample produced
+by `scripts.run_geographic_pilot.select_candidates` (same six counties,
+current boundary mode, minimum end-season year 2026, five candidates per county).
+For every selected candidate it reports exact portal-ID resolution, normalized
+fingerprint candidates, and attribute/key mismatches. It summarizes candidates
+that require review rather than silently allocating identities.
+
+This audit is read-only. A unique fingerprint is only a review lead, not approval
+to merge an identity or assign an `area_id`. The daily workflow remains
+fail-closed until every selected candidate resolves to an approved registry
+identity. A committed catalogue is a reproducible fixture, not a substitute
+for the next fresh live selector crawl.

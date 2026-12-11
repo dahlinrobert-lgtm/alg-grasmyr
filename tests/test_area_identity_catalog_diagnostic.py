@@ -104,5 +104,56 @@ class AreaIdentityCatalogDiagnosticTests(unittest.TestCase):
             self.assertEqual(report["snapshot_writes"], 0)
 
 
+
+    def test_pilot_sample_reports_unregistered_candidates_without_allocating_ids(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            catalog = root / "catalog.csv"
+            registry = root / "registry.json"
+            with catalog.open("w", encoding="utf-8", newline="") as handle:
+                writer = csv.DictWriter(handle, fieldnames=[
+                    "county", "afo_name", "boundary_mode", "from_year", "to_year",
+                    "area_portal_id", "area_display_id", "area_name"
+                ], delimiter=";")
+                writer.writeheader()
+                writer.writerow({
+                    "county": "Norrbottens län", "afo_name": "ÄFO 1",
+                    "boundary_mode": "current", "from_year": "2026/2027",
+                    "to_year": "2026/2027", "area_portal_id": "719375",
+                    "area_display_id": "25-01-02-003-A", "area_name": "Exempelområde"
+                })
+            registry.write_text(json.dumps({
+                "schema_version": 2, "next_area_id": 2,
+                "areas": [{
+                    "area_id": 1, "area_uid": "ALG-AREA-000001",
+                    "area_key": "norrbottens-lan-25-01-02-003-a",
+                    "source_identifiers": {
+                        "portal_area_id": "719376",
+                        "official_display_id": "25-01-02-003-A"
+                    },
+                    "identity_attributes": {"area_type": None, "area_name": "Exempelområde"},
+                    "county": "Norrbottens län", "area_name": "Exempelområde"
+                }]
+            }), encoding="utf-8")
+            report = diagnose(
+                catalog, registry, [], include_pilot_sample=True,
+                counties=["Norrbottens län"], min_end_year=2026,
+                areas_per_county=1,
+            )
+            sample = report["pilot_sample_review"]
+            self.assertEqual(sample["selected_candidate_count"], 1)
+            self.assertEqual(sample["exact_registry_match_count"], 0)
+            self.assertEqual(sample["identity_review_required_count"], 1)
+            self.assertEqual(
+                sample["identity_review_required"][0]["review_status"],
+                "unique_fingerprint_candidate_review_required",
+            )
+            self.assertEqual(
+                sample["identity_review_required"][0]["fingerprint_matches"][0]["area_id"], 1
+            )
+            self.assertEqual(report["identity_allocations"], 0)
+            self.assertEqual(report["registry_writes"], 0)
+            self.assertEqual(report["snapshot_writes"], 0)
+
 if __name__ == "__main__":
     unittest.main()

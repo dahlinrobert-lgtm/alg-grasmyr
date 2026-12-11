@@ -38,6 +38,7 @@ jobs:
         run: |
           python -m scripts.diagnose_area_identity_catalog \
             --portal-id 719375 \
+            --pilot-sample \
             --out out/area-identity-diagnostic.json
       - name: Upload read-only diagnostic evidence
         if: always()
