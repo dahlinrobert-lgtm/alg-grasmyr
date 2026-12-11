@@ -7,6 +7,13 @@ import csv
 import json
 from collections import Counter
 from pathlib import Path
+import sys
+
+# Direct script execution sets sys.path[0] to scripts/, not the repository root.
+# Add the root explicitly so imports work in CLI and module/test contexts.
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+if str(REPOSITORY_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPOSITORY_ROOT))
 
 from scripts.area_identity import (
     find_identity_candidates,
@@ -105,7 +112,8 @@ def main() -> int:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, ensure_ascii=False, indent=2))
-    return 0 if not report["missing_requested_portal_ids"] else 2
+    # An absent requested portal ID is a valid diagnostic finding, not a CLI failure.
+    return 0
 
 
 if __name__ == "__main__":
