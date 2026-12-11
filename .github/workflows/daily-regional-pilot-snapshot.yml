@@ -111,6 +111,8 @@ jobs:
         with:
           name: daily-regional-algdata-snapshot
           path: |
+            data/national_area_catalog/national_area_catalog.csv
+            data/national_area_catalog/national_area_catalog.json
             out/geographic-pilot/
             data/regional_pilot_snapshots/
             data/regional_pilot_intraday/
