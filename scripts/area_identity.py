@@ -125,6 +125,7 @@ def build_identity_record(candidate: dict, registry_payload: dict, *, approved: 
         "county": county,
         "afo_name": afo_name,
         "area_type": area_type,
+        "official_display_id": display_id,
         "area_name": area_name,
     }
     missing_codes = {
