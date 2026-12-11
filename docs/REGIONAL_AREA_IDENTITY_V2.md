@@ -1,96 +1,80 @@
-# Regional Älgdata identity model v2 (proposal)
+# Regional Älgdata identity model v2
 
 ## Scope and rollout
 
-This is an additive v2 design for national scale-up. The existing v1 registry,
-30 area UIDs, legacy `area_key` values, snapshot paths and daily pilot remain
-unchanged until a separate migration review and approval. The v2 migration
-script writes a preview file; it does not overwrite the source registry.
+The v2 identity model is implemented additively in this PR. It preserves all 30
+existing repository-owned identifiers and legacy storage keys. The daily pilot
+remains strict: unknown or changed source identifiers are not silently inserted
+into the registry or snapshots.
 
 ## Three distinct concepts
 
-1. **Entity identity**: repository-owned, immutable positive integer
-   `area_id`, exposed as the compatibility string `ALG-AREA-NNNNNN`.
-   Existing IDs are preserved. IDs are never reused, including retired IDs.
-2. **Attribute codes**: append-only numeric surrogate codes for dimensions such
-   as county, AFO, area type, official display ID and area name.
-3. **Source identifiers**: portal IDs and official identifiers are external,
-   time-bounded identifiers. Keep aliases and evidence rather than replacing
-   historical values.
+1. **Entity identity**: permanent repository-owned positive integer
+   `area_id`, with compatibility identifier `ALG-AREA-NNNNNN`. Existing
+   values 1–30 are retained; future IDs are monotonic and never reused.
+2. **Identity fingerprint**: a normalized candidate lookup key, not an ID and
+   not proof of legal or geographic continuity.
+3. **Source attributes and identifiers**: portal ID, official display ID,
+   county, AFO, area type, area name and geometry. These can be missing,
+   corrected or time-dependent and must not redefine an existing entity ID.
 
-An attribute code is not an entity ID. A change to an attribute code or value
-must never change `area_id`.
+## Numeric representation of missing attributes
 
-## Missing and unresolved attributes
+For an optional attribute that is not available, the record keeps the actual
+attribute null/empty and records numeric sentinel `0` in
+`missing_attribute_codes`. The sentinel means only “unknown/not supplied”.
+It is not a real value, not a unique area number and not evidence that two
+areas are the same.
 
-Each dimension uses numeric code `0` for a missing/unresolved value. The
-corresponding `attribute_status` distinguishes at least:
+The permanent `area_id` is the unique numeric identifier for the area itself.
+Do not allocate a different numeric code for each missing value: that would
+invent information the source did not provide. If a missing attribute becomes
+known later, update the observed attribute and its evidence/history while
+preserving `area_id`.
 
-- `not_reported`: source did not provide the value;
-- `not_applicable`: the dimension does not apply;
-- `unresolved`: a value may exist but has not been established;
-- `observed`: a source-backed value is available.
+## Matching policy
 
-Code 0 is shared by all missing values in that dimension. It is not a unique
-placeholder for an area and must not be used to match two entities. When a
-value later becomes known, allocate or reuse its dimension-specific code and
-record the observation/effective date; preserve the entity ID.
+1. Exact known portal ID, with consistency checks.
+2. If portal ID is missing or changed, normalized fingerprint candidate lookup:
+   - preferred: county + official display ID;
+   - fallback: county + area type + observed area name.
+3. AFO, geometry and other mutable attributes are supporting evidence, not
+   permanent fingerprint components.
+4. Zero or multiple matches remain unresolved for review. A unique fingerprint
+   may propose a candidate but cannot automatically merge identities.
+5. If essential fields are missing, no fingerprint is produced. A new identity
+   can be built only after explicit review approval, with missing attributes
+   retaining sentinel code 0.
 
-## Composite matching and fingerprints
-
-Normalize text conservatively (Unicode NFKC, case folding, whitespace
-normalization). Do not remove digits or punctuation from official identifiers
-without a source-specific rule. Generate a SHA-256 fingerprint from normalized
-attributes, their numeric codes and statuses. The fingerprint is a candidate
-lookup aid only, never proof of identity.
-
-Matching order:
-
-1. Exact current source identifier or a dated alias with evidence.
-2. Exact official display identifier plus consistency checks.
-3. Complete composite of county + AFO + area name (and area type when
-   observed), with uniqueness check.
-4. Geometry/area/boundary history as corroborating evidence, never as sole
-   proof of continuity.
-5. If no unique strong match exists, return review status. Do not silently
-   create or merge a live identity.
-
-Missing values are ignored for candidate comparisons, not treated as equal.
-A candidate with only county known cannot match another entity merely because
-both have missing AFO/name/type.
+Normalization uses Unicode NFKC, case folding and conservative text
+normalization. Do not remove meaningful digits or infer a name from a code
+suffix.
 
 ## New identity allocation
 
-The next positive integer is max(existing IDs, including retired IDs) + 1.
-Allocation occurs only after explicit identity approval. A proposed ID is not
-persisted or attached to snapshots before approval. Existing IDs and legacy
-storage keys remain untouched.
+The next ID is max(`next_area_id`, max(existing area IDs) + 1). Retired IDs
+remain occupied. `build_identity_record` requires `approved=True` and only
+builds a proposed record; it does not persist the registry. A reviewed registry
+change is required before a new identity can enter the daily pilot.
 
-## Split, merger and boundary changes
+## Boundary changes, splits and mergers
 
-An area UID identifies a reporting entity, not an immutable polygon. Store
-dated boundary versions separately. Verified splits/mergers create new entity
-IDs and explicit lineage links. Do not infer continuity from equal names,
-area totals or similar geometries.
+An area ID identifies a reporting entity, not an immutable polygon. Store dated
+boundary versions separately. Verified splits and mergers create new IDs and
+explicit lineage links. Do not infer continuity from equal names, area totals
+or similar geometries.
 
-## Validation and rollout
+## Validation
 
-Run:
+The PR CI runs the existing geographic-pilot tests and expanded identity
+registry/integration tests. The schema validator accepts v1 and v2, validates
+unique positive numeric IDs and ensures `next_area_id` is above all assigned
+IDs.
 
-```bash
-python scripts/area_identity_v2.py --output /tmp/area-identity-v2-preview.json
-python -m unittest tests.test_area_identity_v2
-```
+## Catalog observation during this investigation
 
-Review the preview for 30/30 preserved UIDs, unique numeric IDs, codebook
-stability and missing-value statuses. Only then consider a separately
-reviewed schema migration and integration into the daily pilot.
-
-## Current catalog observation
-
-The committed national catalog snapshot inspected during design contains 6,478
-rows and no blank values in county, AFO, portal ID, official display ID or area
-name. Portal ID `719375` is not present in that catalog snapshot. This does
-not explain which runtime catalog supplied the failing candidate; that source
-provenance must be checked separately. The v2 model nevertheless supports
-missing fields for future sources and partial observations.
+The committed national catalog snapshot inspected during implementation
+contains 6,478 rows and no blank county, AFO, portal ID, official display ID or
+area name values. Portal ID `719375` is absent from that committed snapshot.
+This does not identify which runtime catalog supplied the failing candidate;
+that provenance remains a separate diagnostic task.
