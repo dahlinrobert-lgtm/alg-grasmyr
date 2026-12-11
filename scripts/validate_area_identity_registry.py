@@ -24,6 +24,7 @@ def validate_registry(payload: dict) -> list[str]:
     seen_uid: set[str] = set()
     seen_key: set[str] = set()
     seen_portal: set[str] = set()
+    seen_alias_portal: set[str] = set()
     seen_area_id: set[int] = set()
     max_area_id = 0
     for index, area in enumerate(areas):
@@ -53,6 +54,28 @@ def validate_registry(payload: dict) -> list[str]:
             elif portal_id in seen_portal:
                 errors.append(f"{prefix}: duplicate current portal_area_id {portal_id}")
             seen_portal.add(portal_id)
+        aliases = area.get("aliases") or []
+        if not isinstance(aliases, list):
+            errors.append(f"{prefix}: aliases must be a list")
+            aliases = []
+        for alias_index, alias in enumerate(aliases):
+            alias_prefix = f"{prefix}.aliases[{alias_index}]"
+            if not isinstance(alias, dict):
+                errors.append(f"{alias_prefix}: alias must be an object")
+                continue
+            alias_id = str(alias.get("portal_area_id") or "")
+            if not alias_id.isdigit():
+                errors.append(f"{alias_prefix}: portal_area_id must contain digits")
+            if alias_id and (alias_id in seen_portal or alias_id in seen_alias_portal):
+                errors.append(f"{alias_prefix}: duplicate portal ID across primary IDs/aliases: {alias_id}")
+            if alias_id:
+                seen_alias_portal.add(alias_id)
+            if alias.get("status") not in {"approved", "retired"}:
+                errors.append(f"{alias_prefix}: status must be approved or retired")
+            if not str(alias.get("evidence") or "").strip():
+                errors.append(f"{alias_prefix}: evidence is required")
+            if not str(alias.get("approval_ref") or "").strip():
+                errors.append(f"{alias_prefix}: approval_ref is required")
         if display_id is not None and not str(display_id).strip():
             errors.append(f"{prefix}: official_display_id must be null or non-empty")
         if area.get("identity_status") not in {"provisional", "verified", "retired"}:
