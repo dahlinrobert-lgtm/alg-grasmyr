@@ -36,7 +36,7 @@ jobs:
             --county "Skåne län"
       - name: Diagnose portal ID 719375 without allocation
         run: |
-          python scripts/diagnose_area_identity_catalog.py \
+          python -m scripts.diagnose_area_identity_catalog \
             --portal-id 719375 \
             --out out/area-identity-diagnostic.json
       - name: Upload read-only diagnostic evidence
