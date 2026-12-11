@@ -185,28 +185,120 @@ def load_registry(registry_path: Path | None = None) -> dict[str, dict]:
     return by_portal_id
 
 
+def _portal_alias_matches(portal_id: str, registry_payload: dict) -> list[dict]:
+    matches = []
+    for area in registry_payload.get("areas", []):
+        for alias in area.get("aliases") or []:
+            if isinstance(alias, dict) and str(alias.get("portal_area_id") or "") == portal_id:
+                matches.append((area, alias))
+    return matches
+
+
+def approve_portal_alias(
+    candidate: dict,
+    registry_payload: dict,
+    *,
+    approved: bool = False,
+    evidence: str = "",
+    approval_ref: str = "",
+) -> dict:
+    """Return a copied registry with a reviewed source portal ID attached as an alias.
+
+    This is an explicit proposal/approval operation. It never writes a file.
+    A unique normalized fingerprint is required; ambiguous or absent matches fail closed.
+    """
+    import copy
+
+    if not approved:
+        raise ValueError("portal alias requires explicit review/approval")
+    portal_id = str(candidate.get("area_portal_id") or "").strip()
+    if not portal_id or not portal_id.isdigit():
+        raise ValueError("a non-empty numeric portal ID is required for an alias")
+    if not evidence.strip() or not approval_ref.strip():
+        raise ValueError("alias evidence and approval_ref are required")
+
+    for area in registry_payload.get("areas", []):
+        current = str((area.get("source_identifiers") or {}).get("portal_area_id") or "")
+        if current == portal_id:
+            raise ValueError(f"portal ID {portal_id!r} is already a primary identifier")
+    existing_aliases = _portal_alias_matches(portal_id, registry_payload)
+    if existing_aliases:
+        raise ValueError(f"portal ID {portal_id!r} is already registered as an alias")
+
+    matches = find_identity_candidates(candidate, registry_payload)
+    if len(matches) != 1:
+        raise ValueError(
+            f"portal alias requires exactly one fingerprint match; found {len(matches)}"
+        )
+    area = matches[0]
+    if normalize_identity_value(candidate.get("county")) != normalize_identity_value(area.get("county")):
+        raise ValueError("candidate county differs from fingerprint-matched identity")
+    registered_display = (area.get("source_identifiers") or {}).get("official_display_id")
+    candidate_display = candidate.get("area_display_id")
+    if registered_display and candidate_display and (
+        normalize_identity_value(registered_display) != normalize_identity_value(candidate_display)
+    ):
+        raise ValueError("official display ID differs from fingerprint-matched identity")
+
+    updated = copy.deepcopy(registry_payload)
+    target = next(x for x in updated["areas"] if x.get("area_uid") == area.get("area_uid"))
+    target.setdefault("aliases", []).append({
+        "portal_area_id": portal_id,
+        "source_system": candidate.get("source_system") or "lansstyrelsen_algdata",
+        "valid_from": candidate.get("snapshot_date"),
+        "valid_to": None,
+        "status": "approved",
+        "evidence": evidence.strip(),
+        "approval_ref": approval_ref.strip(),
+    })
+    return updated
+
+
 def resolve_candidate_identity(candidate: dict, registry_path: Path | None = None) -> dict:
-    portal_id = str(candidate.get("area_portal_id") or candidate.get("area_id") or "")
+    portal_id = str(candidate.get("area_portal_id") or candidate.get("area_id") or "").strip()
+    registry_payload = json.loads((registry_path or DEFAULT_REGISTRY).read_text(encoding="utf-8"))
     registry = load_registry(registry_path)
-    identity = registry.get(portal_id)
+    identity = registry.get(portal_id) if portal_id else None
+    match_kind = "primary_portal_id" if identity else None
+
+    if identity is None and portal_id:
+        aliases = _portal_alias_matches(portal_id, registry_payload)
+        approved_aliases = [(area, alias) for area, alias in aliases if alias.get("status") == "approved"]
+        if len(approved_aliases) > 1:
+            raise ValueError(f"{portal_id}: portal ID alias is ambiguous across registered identities")
+        if len(approved_aliases) == 1:
+            identity, _alias = approved_aliases[0]
+            match_kind = "approved_portal_alias"
+        elif aliases:
+            raise ValueError(f"{portal_id}: portal ID alias exists but is not approved")
     if identity is None:
+        if not portal_id:
+            raise ValueError(
+                "portal area ID is missing; fingerprint lookup may identify review candidates, "
+                "but source selection requires a portal ID and explicit review"
+            )
         raise ValueError(
             f"Unknown portal area ID {portal_id!r}; identity must be matched or reviewed before assignment."
         )
-    if str(candidate.get("county", "")) != str(identity.get("county", "")):
+
+    if normalize_identity_value(candidate.get("county")) != normalize_identity_value(identity.get("county")):
         raise ValueError(f"{portal_id}: county differs from registered identity")
     candidate_display = str(candidate.get("area_display_id") or "").strip()
     registered_display = str((identity.get("source_identifiers") or {}).get("official_display_id") or "").strip()
-    if candidate_display and registered_display and candidate_display != registered_display:
+    if candidate_display and registered_display and normalize_identity_value(candidate_display) != normalize_identity_value(registered_display):
         raise ValueError(
             f"{portal_id}: official display ID changed from {registered_display!r} "
             f"to {candidate_display!r}; review alias/identity continuity before proceeding"
         )
-    computed_key = candidate_area_key(candidate)
-    if computed_key != identity.get("area_key"):
-        raise ValueError(
-            f"{portal_id}: legacy area_key mismatch ({computed_key!r} != {identity.get('area_key')!r})"
-        )
+    if match_kind == "primary_portal_id" and candidate_display:
+        computed_key = candidate_area_key(candidate)
+        if computed_key != identity.get("area_key"):
+            raise ValueError(
+                f"{portal_id}: legacy area_key mismatch ({computed_key!r} != {identity.get('area_key')!r})"
+            )
+    if match_kind == "approved_portal_alias":
+        if identity_fingerprint(candidate) != _registry_area_fingerprint(identity):
+            raise ValueError(f"{portal_id}: approved alias fingerprint no longer matches registered identity")
     existing_uid = candidate.get("area_uid")
     if existing_uid and existing_uid != identity["area_uid"]:
         raise ValueError(f"{portal_id}: candidate area_uid conflicts with registry")

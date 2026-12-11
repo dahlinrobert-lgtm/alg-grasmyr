@@ -5,6 +5,7 @@ from pathlib import Path
 
 from scripts.area_identity import (
     MISSING_ATTRIBUTE_CODE,
+    approve_portal_alias,
     build_identity_record,
     enrich_candidates,
     find_identity_candidates,
@@ -119,6 +120,56 @@ class AreaIdentityIntegrationTests(unittest.TestCase):
 
     def test_next_id_never_reuses_existing_ids(self):
         self.assertEqual(next_area_id({"areas": [{"area_id": 1}, {"area_id": 30}], "next_area_id": 2}), 31)
+
+
+    def test_missing_optional_display_id_does_not_break_exact_portal_match(self):
+        candidate = {**self.candidate, "area_display_id": None}
+        identity = resolve_candidate_identity(candidate, self.registry_path)
+        self.assertEqual(identity["area_uid"], "ALG-AREA-000001")
+
+    def test_approved_unique_fingerprint_alias_resolves_to_existing_identity(self):
+        candidate = {**self.candidate, "area_portal_id": "999999"}
+        updated = approve_portal_alias(
+            candidate, self.registry_payload, approved=True,
+            evidence="Official source comparison confirms the same county and display ID.",
+            approval_ref="https://github.com/example/review/1",
+        )
+        self.assertEqual(self.registry_payload["areas"][0].get("aliases", []), [])
+        self.registry_path.write_text(json.dumps(updated), encoding="utf-8")
+        identity = resolve_candidate_identity(candidate, self.registry_path)
+        self.assertEqual(identity["area_uid"], "ALG-AREA-000001")
+        self.assertEqual(updated["areas"][0]["aliases"][0]["status"], "approved")
+
+    def test_alias_requires_explicit_approval_and_evidence(self):
+        with self.assertRaisesRegex(ValueError, "explicit review/approval"):
+            approve_portal_alias(self.candidate | {"area_portal_id": "999999"}, self.registry_payload)
+        with self.assertRaisesRegex(ValueError, "evidence and approval_ref"):
+            approve_portal_alias(
+                self.candidate | {"area_portal_id": "999999"}, self.registry_payload,
+                approved=True,
+            )
+
+    def test_alias_rejects_ambiguous_fingerprint(self):
+        second = {**self.area, "area_id": 2, "area_uid": "ALG-AREA-000002",
+                  "area_key": "test-l-n-12-34-56-b",
+                  "source_identifiers": {"portal_area_id": "654321", "official_display_id": "12-34-56-A"}}
+        payload = {"schema_version": 2, "next_area_id": 3, "areas": [self.area, second]}
+        candidate = {**self.candidate, "area_portal_id": "999999"}
+        with self.assertRaisesRegex(ValueError, "exactly one fingerprint match"):
+            approve_portal_alias(
+                candidate, payload, approved=True, evidence="reviewed",
+                approval_ref="review-2",
+            )
+
+    def test_approved_alias_rejects_county_or_display_drift(self):
+        candidate = {**self.candidate, "area_portal_id": "999999"}
+        updated = approve_portal_alias(
+            candidate, self.registry_payload, approved=True,
+            evidence="reviewed", approval_ref="review-3",
+        )
+        self.registry_path.write_text(json.dumps(updated), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "county differs"):
+            resolve_candidate_identity({**candidate, "county": "Annat län"}, self.registry_path)
 
 
 if __name__ == "__main__":

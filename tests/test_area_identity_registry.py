@@ -74,5 +74,21 @@ class AreaIdentityRegistryTests(unittest.TestCase):
         self.assertTrue(any("sentinel code must be 0" in error for error in validate_registry(payload)))
 
 
+    def test_v2_rejects_alias_collision_with_primary_portal_id_even_when_primary_is_later(self):
+        first = self.valid_area()
+        first["area_id"] = 1
+        first["aliases"] = [{
+            "portal_area_id": "124", "status": "approved",
+            "evidence": "reviewed", "approval_ref": "review-1"
+        }]
+        second = self.valid_area("ALG-AREA-000002", "county-002", "124")
+        second["area_id"] = 2
+        payload = {"schema_version": 2, "next_area_id": 3,
+                   "identity_policy": {"missing_attribute_code": 0},
+                   "areas": [first, second]}
+        errors = validate_registry(payload)
+        self.assertTrue(any("duplicate current portal_area_id 124" in error for error in errors))
+
+
 if __name__ == "__main__":
     unittest.main()
