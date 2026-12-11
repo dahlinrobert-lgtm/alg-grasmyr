@@ -106,6 +106,16 @@ class AreaIdentityIntegrationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "explicit review/approval"):
             build_identity_record({"county": "Norrbottens län"}, self.registry_payload)
 
+    def test_new_identity_rejects_existing_fingerprint(self):
+        candidate = {"county": "Test län", "area_display_id": "12-34-56-A"}
+        with self.assertRaisesRegex(ValueError, "already matches"):
+            build_identity_record(candidate, self.registry_payload, approved=True)
+
+    def test_new_identity_rejects_existing_portal_id(self):
+        candidate = {"county": "Nytt län", "area_portal_id": "123456"}
+        with self.assertRaisesRegex(ValueError, "already registered"):
+            build_identity_record(candidate, self.registry_payload, approved=True)
+
     def test_next_id_never_reuses_existing_ids(self):
         self.assertEqual(next_area_id({"areas": [{"area_id": 1}, {"area_id": 30}], "next_area_id": 2}), 31)
 
