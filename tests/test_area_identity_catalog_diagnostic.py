@@ -1,5 +1,7 @@
 import csv
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -69,6 +71,37 @@ class AreaIdentityCatalogDiagnosticTests(unittest.TestCase):
             self.assertEqual(report["target_observations"][0]["review_status"],
                              "no_registry_match_review_required")
             self.assertEqual(report["identity_allocations"], 0)
+
+
+    def test_cli_runs_directly_and_reports_absent_portal_id_without_failing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            catalog = root / "catalog.csv"
+            registry = root / "registry.json"
+            output = root / "report.json"
+            with catalog.open("w", encoding="utf-8", newline="") as handle:
+                writer = csv.DictWriter(handle, fieldnames=[
+                    "county", "afo_name", "boundary_mode", "from_year", "to_year",
+                    "area_portal_id", "area_display_id", "area_name"
+                ], delimiter=";")
+                writer.writeheader()
+            registry.write_text(json.dumps({
+                "schema_version": 2, "next_area_id": 1, "areas": []
+            }), encoding="utf-8")
+            script = Path(__file__).resolve().parents[1] / "scripts" / "diagnose_area_identity_catalog.py"
+            result = subprocess.run(
+                [sys.executable, str(script), "--catalog", str(catalog),
+                 "--registry", str(registry), "--portal-id", "719375",
+                 "--out", str(output)],
+                cwd=Path(__file__).resolve().parents[1],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            report = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(report["missing_requested_portal_ids"], ["719375"])
+            self.assertEqual(report["identity_allocations"], 0)
+            self.assertEqual(report["registry_writes"], 0)
+            self.assertEqual(report["snapshot_writes"], 0)
 
 
 if __name__ == "__main__":
