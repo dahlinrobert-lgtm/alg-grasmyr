@@ -119,7 +119,8 @@ jobs:
           path: |
             data/national_area_catalog/national_area_catalog.csv
             data/national_area_catalog/national_area_catalog.json
-            out/geographic-pilot/\n            out/diagnostics/
+            out/geographic-pilot/
+            out/diagnostics/
             data/regional_pilot_snapshots/
             data/regional_pilot_intraday/
             data/regional_pilot_status/
