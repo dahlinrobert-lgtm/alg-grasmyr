@@ -1,9 +1,16 @@
 import unittest
 
-from scripts.probe_algdata_connectivity import classify
+from scripts.probe_algdata_connectivity import KNOWN_EXTERNAL_OBSERVATIONS, classify
 
 
 class AlgdataConnectivityProbeTests(unittest.TestCase):
+    def test_known_external_observations_are_provenance_labelled(self):
+        self.assertIn("User-reported", KNOWN_EXTERNAL_OBSERVATIONS["provenance"])
+        self.assertEqual(KNOWN_EXTERNAL_OBSERVATIONS["check_host"]["http"],
+                         "broken_pipe_from_all_tested_locations")
+        self.assertEqual(KNOWN_EXTERNAL_OBSERVATIONS["github_actions"]["connectivity_run_2"],
+                         "48957894933")
+
     def test_classifies_dns_failure(self):
         self.assertEqual(classify({"dns": {"ok": False}}), "dns_failure")
 
