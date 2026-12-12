@@ -19,7 +19,7 @@ on:
       - "tests/test_current_season_pilot.py"
       - ".github/workflows/diagnose-algdata-connectivity.yml"
       - ".github/workflows/test-geographic-pilot.yml"
-      - ".github/workflows/daily-regional-pilot-snapshot.yml"
+      - ".github/workflows/daily-regional-pilot-snapshot.yml"\n      - ".github/workflows/test-geographic-pilot.yml"
       - "docs/REGIONAL_AREA_IDENTITY_V2.md"
   workflow_dispatch:
 
