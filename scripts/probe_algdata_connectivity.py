@@ -187,7 +187,8 @@ async def main() -> int:
     addresses = result["dns"].get("addresses", [])
     result["tcp"], result["tls"] = probe_tcp_tls(addresses) if addresses else (
         {"ok": False, "attempts": []}, {"ok": False, "attempts": []})
-    result["tls_matrix"] = probe_tls_matrix(addresses) if addresses else {"attempt_count": 0, "success_count": 0, "tests": []}\n    result["http"] = probe_http() if result["tls"]["ok"] else {
+    result["tls_matrix"] = probe_tls_matrix(addresses) if addresses else {"attempt_count": 0, "success_count": 0, "tests": []}
+    result["http"] = probe_http() if result["tls"]["ok"] else {
         "ok": False, "skipped": "TLS probe did not succeed"}
     if args.browser:
         try:
