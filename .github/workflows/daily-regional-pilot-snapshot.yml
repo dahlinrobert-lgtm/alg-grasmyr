@@ -46,6 +46,12 @@ jobs:
 
           asyncio.run(main())
           PY
+      - name: Capture read-only portal connectivity diagnostics
+        if: always()
+        run: |
+          python scripts/probe_algdata_connectivity.py \
+            --browser \
+            --out out/diagnostics/algdata-connectivity.json
       - name: Refresh selector catalogue
         run: |
           python scripts/discover_national_areas.py \
@@ -113,7 +119,7 @@ jobs:
           path: |
             data/national_area_catalog/national_area_catalog.csv
             data/national_area_catalog/national_area_catalog.json
-            out/geographic-pilot/
+            out/geographic-pilot/\n            out/diagnostics/
             data/regional_pilot_snapshots/
             data/regional_pilot_intraday/
             data/regional_pilot_status/
