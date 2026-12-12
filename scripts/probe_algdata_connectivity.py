@@ -68,6 +68,57 @@ def probe_tcp_tls(addresses: list[str]) -> tuple[dict, dict]:
     return tcp, tls
 
 
+
+
+def probe_tls_matrix(addresses: list[str]) -> dict:
+    """Compare explicit TLS versions, SNI and ALPN without sending HTTP requests."""
+    tests = []
+    versions = [
+        ("tls12", ssl.TLSVersion.TLSv1_2),
+        ("tls13", ssl.TLSVersion.TLSv1_3),
+    ]
+    for address in addresses[:3]:
+        for label, version in versions:
+            for send_sni in (True, False):
+                for alpn in (None, ["http/1.1"], ["h2"]):
+                    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+                    context.check_hostname = send_sni
+                    context.verify_mode = ssl.CERT_REQUIRED
+                    context.load_default_certs()
+                    context.minimum_version = version
+                    context.maximum_version = version
+                    if alpn:
+                        context.set_alpn_protocols(alpn)
+                    raw = None
+                    item = {
+                        "address": address,
+                        "tls_version": label,
+                        "sni": send_sni,
+                        "alpn_offered": alpn or [],
+                    }
+                    try:
+                        raw = socket.create_connection((address, 443), timeout=8)
+                        server_name = HOST if send_sni else None
+                        with context.wrap_socket(raw, server_hostname=server_name) as secured:
+                            item.update({
+                                "ok": True,
+                                "negotiated_tls": secured.version(),
+                                "negotiated_alpn": secured.selected_alpn_protocol(),
+                                "peer_subject": str(secured.getpeercert().get("subject", [])),
+                            })
+                    except Exception as exc:
+                        item.update({
+                            "ok": False,
+                            "error": f"{type(exc).__name__}: {exc}",
+                        })
+                    tests.append(item)
+    return {
+        "attempt_count": len(tests),
+        "success_count": sum(bool(item.get("ok")) for item in tests),
+        "tests": tests,
+    }
+
+
 def probe_http() -> dict:
     connection = http.client.HTTPSConnection(HOST, 443, timeout=12,
                                                context=ssl.create_default_context())
@@ -136,7 +187,7 @@ async def main() -> int:
     addresses = result["dns"].get("addresses", [])
     result["tcp"], result["tls"] = probe_tcp_tls(addresses) if addresses else (
         {"ok": False, "attempts": []}, {"ok": False, "attempts": []})
-    result["http"] = probe_http() if result["tls"]["ok"] else {
+    result["tls_matrix"] = probe_tls_matrix(addresses) if addresses else {"attempt_count": 0, "success_count": 0, "tests": []}\n    result["http"] = probe_http() if result["tls"]["ok"] else {
         "ok": False, "skipped": "TLS probe did not succeed"}
     if args.browser:
         try:
