@@ -14,6 +14,30 @@ from pathlib import Path
 HOST = "algdata-apps.lansstyrelsen.se"
 PATH = "/algdata-apps-stat/"
 
+KNOWN_EXTERNAL_OBSERVATIONS = {
+    "observation_date": "2026-12-12",
+    "provenance": "User-reported independent checks; not measurements made by this workflow.",
+    "mobile_browser": {
+        "result": "connection_closed",
+        "detail": "User's mobile browser reported that algdata-apps.lansstyrelsen.se unexpectedly closed the connection."
+    },
+    "check_host": {
+        "http": "broken_pipe_from_all_tested_locations",
+        "ping": "responded",
+        "info": "responded",
+        "udp": "responded",
+        "detail": "User-reported Check-Host results. These checks do not prove HTTPS availability."
+    },
+    "github_actions": {
+        "connectivity_run_1": "48957457106",
+        "connectivity_run_2": "48957894933",
+        "finding": "DNS and TCP/443 succeeded; TLS handshakes failed with SSLEOFError / UNEXPECTED_EOF_WHILE_READING across tested TLS 1.2/1.3, SNI and ALPN combinations."
+    },
+    "interpretation": "Multiple independent client networks have reported HTTPS connection closure. This supports investigating the portal service or shared network path; it does not identify which component closes the connection."
+}
+
+
+
 
 def classify(result: dict) -> str:
     dns = result.get("dns", {}).get("ok", False)
@@ -180,6 +204,7 @@ async def main() -> int:
         "host": HOST,
         "path": PATH,
         "read_only": True,
+        "known_external_observations": KNOWN_EXTERNAL_OBSERVATIONS,
         "limits": {"tcp_timeout_seconds": 8, "http_timeout_seconds": 12,
                    "http_response_bytes_read": 1, "browser_timeout_ms": 30000},
     }
