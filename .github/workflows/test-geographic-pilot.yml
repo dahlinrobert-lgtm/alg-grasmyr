@@ -10,11 +10,14 @@ on:
       - "scripts/validate_geographic_pilot.py"
       - "scripts/download_statistics.py"
       - "scripts/discover_national_areas.py"
+      - "scripts/probe_algdata_connectivity.py"
+      - "tests/test_algdata_connectivity_probe.py"
       - "tests/test_area_identity_catalog_diagnostic.py"
       - "tests/test_geographic_pilot.py"
       - "tests/test_geographic_pilot_validation.py"
       - "tests/test_regional_pilot_snapshots.py"
       - "tests/test_current_season_pilot.py"
+      - ".github/workflows/diagnose-algdata-connectivity.yml"
       - ".github/workflows/test-geographic-pilot.yml"
       - ".github/workflows/daily-regional-pilot-snapshot.yml"
       - "docs/REGIONAL_AREA_IDENTITY_V2.md"
@@ -34,6 +37,6 @@ jobs:
       - name: Install Python test dependency
         run: python -m pip install playwright
       - name: Test regional and current-season pilot
-        run: python -m unittest tests.test_area_identity_catalog_diagnostic tests.test_area_identity_integration tests.test_area_identity_registry tests.test_geographic_pilot tests.test_current_season_pilot tests.test_geographic_pilot_validation tests.test_regional_pilot_snapshots -v
+        run: python -m unittest tests.test_algdata_connectivity_probe tests.test_area_identity_catalog_diagnostic tests.test_area_identity_integration tests.test_area_identity_registry tests.test_geographic_pilot tests.test_current_season_pilot tests.test_geographic_pilot_validation tests.test_regional_pilot_snapshots -v
       - name: Compile pilot scripts
-        run: python -m py_compile scripts/discover_national_areas.py scripts/diagnose_area_identity_catalog.py scripts/run_geographic_pilot.py scripts/validate_geographic_pilot.py scripts/archive_geographic_pilot.py scripts/validate_regional_pilot_snapshots.py scripts/download_statistics.py
+        run: python -m py_compile scripts/discover_national_areas.py scripts/probe_algdata_connectivity.py scripts/diagnose_area_identity_catalog.py scripts/run_geographic_pilot.py scripts/validate_geographic_pilot.py scripts/archive_geographic_pilot.py scripts/validate_regional_pilot_snapshots.py scripts/download_statistics.py
