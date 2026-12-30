@@ -8,7 +8,7 @@ import hashlib
 import json
 import re
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -135,7 +135,8 @@ def load_regional(root: Path, area: dict, day: str):
     inspected = datetime.fromisoformat(d["inspected_at_utc"])
     captured = datetime.fromisoformat(m["captured_at_utc"])
     if (inspected.date().isoformat() != day or captured.date().isoformat() != day
-        or not datetime.fromisoformat(REGIONAL_WINDOW[0]) <= inspected <= datetime.fromisoformat(REGIONAL_WINDOW[1])
+        or not (datetime.fromisoformat(REGIONAL_WINDOW[0]) <= inspected
+                < datetime.fromisoformat(REGIONAL_WINDOW[1]) + timedelta(seconds=1))
         or captured < inspected):
         raise ValueError(f"{key}: report observation time inconsistent with retained run")
     csv_path = directory / f"{day}.csv"

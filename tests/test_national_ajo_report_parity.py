@@ -60,6 +60,13 @@ class ParityTests(unittest.TestCase):
             self.assertEqual(row["fallda_totalt"], "0")
             self.assertEqual(hashes["csv_sha256"], meta["sha256"])
             self.assertEqual(original, (meta_path.read_bytes(), csv_path.read_bytes()))
+            meta["download_report"]["inspected_at_utc"] = f"{PAIR_DAY}T16:51:54.913903+00:00"
+            meta_path.write_text(json.dumps(meta))
+            load_regional(root, area, PAIR_DAY)
+            meta["download_report"]["inspected_at_utc"] = f"{PAIR_DAY}T16:51:55+00:00"
+            meta_path.write_text(json.dumps(meta))
+            with self.assertRaisesRegex(ValueError, "observation time"):
+                load_regional(root, area, PAIR_DAY)
             meta["download_report"]["inspected_at_utc"] = f"{PAIR_DAY}T08:00:00+00:00"
             meta_path.write_text(json.dumps(meta))
             with self.assertRaisesRegex(ValueError, "observation time"):

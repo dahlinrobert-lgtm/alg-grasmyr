@@ -24,6 +24,11 @@ Observation windows are deliberately separate:
 - report-4 [run 52566881447](https://github.com/dahlinrobert-lgtm/alg-grasmyr/actions/runs/52566881447),
   report retrieval 16:48:29–16:51:54 UTC (29 December).
 
+GitHub step timestamps have whole-second precision; the final reported
+second is included through 16:51:54.999999 UTC. The retained final
+observation is 16:51:54.913903 UTC; its later capture time is distinct.
+A timestamp in the next second is rejected by regression coverage.
+
 Same-day differences are not automatically parser errors, and equality is
 cohort evidence, not proof of all report-4 values nationally. A single
 retained real pair (portal ID 717433) was checked locally: 17 equal values,
