@@ -1,5 +1,6 @@
 """Actual Chromium, synthetic HTML served by the guarded route; no source socket."""
 import html
+from test_afo_season_metadata import FakeResponse
 import json
 import os
 import unittest
@@ -61,6 +62,35 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(out["blocked_requests"],0)
         self.assertEqual(out["source_gets"],2)
         self.assertEqual(out["route_failure_counts"],{"MEDIA":1})
+        self.assertEqual(out["route_failure_resource_counts"],{"script:MEDIA":1})
+        self.assertTrue(out["selector_readback_complete"])
+    def test_browser_large_static_body_with_real_bounded_fetch(self):
+        b=s.Budget()
+        asset=s.ROOT+"large.js"
+        value=html.escape(json.dumps({"Id":3,"Name":"ÄFO","HuntingArea":"0"}),quote=True)
+        season='<select><option value="2026">2026/2027</option></select>'
+        doc=(f'<html><select><option value="{value}">ÄFO</option></select>'
+             f'<select></select><select></select>{season}{season}<select></select>'
+             '<script src="large.js"></script></html>').encode()
+        # A harmless synthetically enlarged static JavaScript comment.
+        js=b"/*"+b"x"*(2*1024*1024)+b"*/"
+        expected={s.ROOT:(doc,"text/html; charset=utf-8"),asset:(js,"application/javascript")}
+        sent=[]
+        def fake_open(req,timeout):
+            url=req.full_url
+            self.assertIn(url,expected)
+            sent.append(url)
+            data,media=expected[url]
+            return FakeResponse(url,data,media,[str(len(data))])
+        with patch.object(s,"build_opener") as opener:
+            opener.return_value.open.side_effect=fake_open
+            result=s.observe(b,executable_path=os.environ.get("TEST_CHROMIUM_EXECUTABLE") or None)
+        self.assertEqual(sent,[s.ROOT,asset])
+        self.assertEqual(result["from"]["value"],"2026")
+        self.assertTrue(b.selector_readback_complete)
+        self.assertEqual(b.bytes,len(doc)+len(js))
+        self.assertEqual(b.gets,2)
+        self.assertEqual(b.route_failure_counts,{})
     def assert_hold(self,scenario,reason,stage):
         b=FixtureBudget(scenario=scenario)
         with patch.object(s,"build_opener",side_effect=AssertionError("network not allowed")):

@@ -20,13 +20,15 @@ from .afo_national_roster_preflight import (
 )
 
 ROOT = "https://algdata-apps.lansstyrelsen.se/algdata-apps-stat/"
-CONFIRM = "N4C-REPORT3-SEASON-METADATA-ONCE"
+CONFIRM = "N4C-REPORT3-SEASON-STATIC-BUDGET-ONCE"
 ROSTER = Path("docs/evidence/n4c-roster-52847969579.json")
 WITNESS_RESPONSE_SHA256 = "aede0e22cc11ada7f96cb16a5fabc9b956cc5784eb302565814c3034b8ee6804"
 WITNESS_OBSERVED_UTC = "2026-12-30T21:56:07.053115+00:00"
 MAX_GETS = 24
 MAX_BYTES = 4 * 1024 * 1024
-MAX_ONE = 1024 * 1024
+MAX_DOCUMENT = 1024 * 1024
+# Static assets share the existing total budget; no additional allowance.
+MAX_STATIC = MAX_BYTES
 MAX_SECONDS = 60
 # No URLs derived from API response fields, no query strings, redirects or API calls.
 ASSET = re.compile(r"(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+\.(?:js|css)$", re.I)
@@ -39,7 +41,9 @@ class Reason(str, Enum):
     NETWORK_ERROR = "NETWORK_ERROR"
     ENCODING = "ENCODING"
     MEDIA = "MEDIA"
-    BODY_CAP = "BODY_CAP"
+    INVALID_CONTENT_LENGTH = "INVALID_CONTENT_LENGTH"
+    DECLARED_BODY_CAP = "DECLARED_BODY_CAP"
+    STREAM_BODY_CAP = "STREAM_BODY_CAP"
     DEADLINE = "DEADLINE"
     INCOMPLETE_BODY = "INCOMPLETE_BODY"
     ROUTE_OTHER = "ROUTE_OTHER"
@@ -88,6 +92,8 @@ def hold_receipt(budget, exc):
             "blocked_requests":budget.denied, "passive_blocked":budget.passive_blocked,
             "route_failure_counts":dict(budget.route_failure_counts),
             "option_counts":dict(budget.option_counts),
+            "route_failure_resource_counts":dict(budget.route_failure_resource_counts),
+            "selector_readback_complete":budget.selector_readback_complete,
             "national_collection_authorized":False}
 
 
@@ -150,10 +156,15 @@ class Budget:
         self.stage="BROWSER_LAUNCH"
         self.route_failure_counts={}
         self.option_counts={}
+        self.route_failure_resource_counts={}
+        self.selector_readback_complete=False
 
-    def record_route_failure(self, reason):
+    def record_route_failure(self, reason, resource=None):
         key=reason.value
         self.route_failure_counts[key]=self.route_failure_counts.get(key,0)+1
+        kind=resource if resource in {"document","script","stylesheet","websocket"} else "other"
+        pair=f"{kind}:{key}"
+        self.route_failure_resource_counts[pair]=self.route_failure_resource_counts.get(pair,0)+1
 
     def reserve(self, method, url, resource):
         if (not allowed(method,url,resource) or (url == ROOT and self.root_seen)
@@ -164,7 +175,9 @@ class Budget:
         if url == ROOT:
             self.root_seen=True
         self.gets += 1
-        return min(MAX_ONE, MAX_BYTES-self.bytes)
+        # Only previously allowed static requests get the remaining total.
+        single=MAX_DOCUMENT if resource=="document" else MAX_STATIC
+        return min(single, MAX_BYTES-self.bytes)
 
     def fetch(self, method, url, resource):
         cap=self.reserve(method,url,resource)
@@ -180,9 +193,12 @@ class Budget:
                       "stylesheet":{"text/css"}}
             if mime not in accepted[resource]:
                 raise ProbeHold(Reason.MEDIA)
-            length=response.headers.get("Content-Length")
-            if length is not None and (not length.isdecimal() or int(length)>cap):
-                raise ProbeHold(Reason.BODY_CAP)
+            lengths=response.headers.get_all("Content-Length",[])
+            if len(lengths)>1 or (lengths and not re.fullmatch(r"[0-9]{1,20}",lengths[0])):
+                raise ProbeHold(Reason.INVALID_CONTENT_LENGTH)
+            length=int(lengths[0]) if lengths else None
+            if length is not None and length>cap:
+                raise ProbeHold(Reason.DECLARED_BODY_CAP)
             parts=[]
             total=0
             while True:
@@ -194,11 +210,11 @@ class Budget:
                 total+=len(part)
                 self.bytes+=len(part)
                 if total>cap:
-                    raise ProbeHold(Reason.BODY_CAP)
+                    raise ProbeHold(Reason.STREAM_BODY_CAP)
                 if self.clock()>=self.deadline:
                     raise ProbeHold(Reason.DEADLINE)
                 parts.append(part)
-            if length is not None and int(length)!=total:
+            if length is not None and length!=total:
                 raise ProbeHold(Reason.INCOMPLETE_BODY)
             return b"".join(parts),response.headers.get("Content-Type")
 
@@ -255,7 +271,7 @@ def observe(budget, *, executable_path=None):
             body,mime=budget.fetch(req.method,req.url,req.resource_type)
             route.fulfill(status=200,content_type=mime,body=body)
         except Exception as exc:
-            budget.record_route_failure(route_reason(exc))
+            budget.record_route_failure(route_reason(exc),req.resource_type)
             route.abort()
     def options(locator):
         return locator.locator("option").evaluate_all(
@@ -267,7 +283,7 @@ def observe(budget, *, executable_path=None):
         return result
 
     def close_websocket(ws):
-        budget.record_route_failure(Reason.WEBSOCKET)
+        budget.record_route_failure(Reason.WEBSOCKET,"websocket")
         ws.close()
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path=executable_path,args=["--disable-background-networking"])
@@ -304,6 +320,7 @@ def observe(budget, *, executable_path=None):
                     or exact_season(options(selects.nth(3)))!=first
                     or exact_season(options(selects.nth(4)))!=second):
                 raise ProbeHold(Reason.READBACK_MISMATCH)
+            budget.selector_readback_complete=True
             budget.stage="TRANSPORT_CHECK"
             if budget.route_failure_counts or budget.denied:
                 raise ProbeHold(Reason.TRANSPORT_HOLD)

@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       confirmation:
-        description: "After separate owner GO: N4C-REPORT3-SEASON-METADATA-ONCE"
+        description: "After separate owner GO: N4C-REPORT3-SEASON-STATIC-BUDGET-ONCE"
         required: true
         type: string
       approved_sha:
@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   probe:
-    if: github.ref == 'refs/heads/main' && github.run_attempt == '1' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && inputs.confirmation == 'N4C-REPORT3-SEASON-METADATA-ONCE' && inputs.approved_sha == github.sha
+    if: github.ref == 'refs/heads/main' && github.run_attempt == '1' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && inputs.confirmation == 'N4C-REPORT3-SEASON-STATIC-BUDGET-ONCE' && inputs.approved_sha == github.sha
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
