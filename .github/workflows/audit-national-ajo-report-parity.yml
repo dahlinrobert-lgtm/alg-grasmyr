@@ -1,0 +1,73 @@
+name: Audit retained national and regional ÄJO reports (N2)
+
+on:
+  pull_request:
+    paths:
+      - "scripts/audit_national_ajo_report_parity.py"
+      - "tests/test_national_ajo_report_parity.py"
+      - ".github/workflows/audit-national-ajo-report-parity.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Checkout only the pinned 29 December dashboard reference
+        uses: actions/checkout@v4
+        with:
+          ref: 55a91e787ac9ece2ffd1ec840b4dde1f3d239c14
+          path: historical-dashboard-reference
+          sparse-checkout: data/national_afo_dashboard.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run offline regression tests
+        run: |
+          python -m unittest tests.test_national_ajo_report_parity tests.test_national_ajo_coverage tests.test_national_ajo_snapshot_diff -v
+          python -m py_compile scripts/audit_national_ajo_report_parity.py
+      - name: Audit retained report-3 and report-4 data
+        shell: bash
+        run: |
+          set -euo pipefail
+          reference=historical-dashboard-reference/data/national_afo_dashboard.json
+          reference_hash="$(git hash-object "$reference")"
+          if [ "$reference_hash" != 6de0d142499169c48b4aa98f464587b3ca3117f2 ]; then
+            printf '::error title=N2 reference mismatch::Unexpected historical dashboard blob %s\n' "$reference_hash"
+            exit 1
+          fi
+          mkdir -p out
+          if ! python -m scripts.audit_national_ajo_report_parity --historical-dashboard "$reference" --out out/national-ajo-n2.json > out/national-ajo-n2-summary.json 2> "$RUNNER_TEMP/n2-error.txt"; then
+            cat "$RUNNER_TEMP/n2-error.txt"
+            python - "$RUNNER_TEMP/n2-error.txt" <<'PY'
+          import sys
+          from pathlib import Path
+          lines = Path(sys.argv[1]).read_text().splitlines()
+          error = lines[-1] if lines else "No diagnostic"
+          print("::error title=N2 diagnostic HOLD::" + error.replace("%", "%25").replace("\\r", "%0D").replace("\\n", "%0A"))
+          PY
+            exit 1
+          fi
+          cat out/national-ajo-n2-summary.json
+          printf '::notice title=N2 review only::%s\n' "$(cat out/national-ajo-n2-summary.json)"
+          printf '## N2 retained observations (not release approval)\n\n```json\n' >> "$GITHUB_STEP_SUMMARY"
+          cat out/national-ajo-n2-summary.json >> "$GITHUB_STEP_SUMMARY"
+          printf '```\n' >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload diagnostics only
+        uses: actions/upload-artifact@v4
+        with:
+          name: national-ajo-n2-review
+          path: |
+            out/national-ajo-n2.json
+            out/national-ajo-n2-summary.json
+          if-no-files-found: error
+          retention-days: 30
