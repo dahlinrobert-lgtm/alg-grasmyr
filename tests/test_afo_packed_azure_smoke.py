@@ -1,9 +1,8 @@
 """Private-shaped scope and transport tests, with no network or credentials."""
-import asyncio
 import unittest
 from datetime import datetime, timezone, timedelta
 from types import SimpleNamespace
-from unittest.mock import patch
+
 
 from scripts.afo_packed_azure_smoke import (
     ACCOUNT, AZURE_ENDPOINT, CONTAINER, NAMESPACE, CONFIRMATION, REPO, OWNER,
@@ -18,7 +17,8 @@ from tests.test_afo_packed_sdk_wire import HttpTransport, Captured
 
 COLLECTION = "compact-fixture-n4c-123-1"
 UTC = datetime(2026, 12, 30, 12, tzinfo=timezone.utc)
-HEAD = b'{"x":1}'
+from scripts.afo_recovery_checkpoint import encoded
+HEAD = encoded({"x":1})
 KEY = "packs/" + sha(pack({"data":"fixture"})) + ".bin"
 
 
