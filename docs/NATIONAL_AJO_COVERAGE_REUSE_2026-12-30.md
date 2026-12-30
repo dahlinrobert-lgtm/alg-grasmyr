@@ -25,7 +25,7 @@ HOLD pending identity and provider-load review.
   dashboard and requires count/season/boundary/report agreement, with source
   SHA-256 evidence per input. It never writes original data. It reports
   activation_allowed=false and report4_value_parity_verified=false.
-- Six existing diff tests and six new synthetic tests passed locally. The
+- Six existing diff tests and seven new synthetic tests passed locally. The
   separate hosted audit reads archived files only: no Älgdata source traffic,
   no new raw collection, no customer release. Success means the audit ran,
   not necessarily that the result has exact membership.
@@ -64,3 +64,9 @@ nonblank field is not a validated value.
 
 No current schedule, registry, collected source data or production status
 is changed by N1.
+
+## Hosted N1 evidence (2026-12-30)
+
+[Audit run #2](https://github.com/dahlinrobert-lgtm/alg-grasmyr/actions/runs/52771492907) completed successfully on `2c7d57cc7f0a1c62932deccf1a65fa9060f3a55a`. Its visible run annotation confirms 129 ÄFO, 3,237 current-season selector IDs, 3,237 archive rows and unique IDs, all 3,237 shared, zero missing/extra/duplicate IDs, zero geographical scope or season mismatches. Exactly 120 display-ID-only differences remain; do not normalize or assign an identity until the discrepancy classes are reviewed. Core fields nonblank on all rows, not report-4 value parity. Diagnostic artifact SHA-256 `ae1871500d55f596f58906ddbf855bef5871ebd11397daf6b9c4b3f86108f2fa`, full per-ID contents not inspected. National scope is proven at observed portal-ID and geography level for the cross-date pair, not geographic identity continuity or customer-release authorization.
+
+For N2 use existing 29 December report-3 [run 52525355036](https://github.com/dahlinrobert-lgtm/alg-grasmyr/actions/runs/52525355036) (collect step 12:57:26–13:05:15 UTC) and regional report-4 [run 52566881447](https://github.com/dahlinrobert-lgtm/alg-grasmyr/actions/runs/52566881447) (report step 16:48:29–16:51:54 UTC). These are not simultaneous; report value disagreements may reflect updates between observation windows. One existing report-4 metadata/CSV pair and matching report-3 row illustrate source registration display ID differences; compare the exact portal ID and observed raw registration code separately. Do not ignore or automatically rewrite the 120 label differences.
