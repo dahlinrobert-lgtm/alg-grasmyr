@@ -1,0 +1,25 @@
+name: N4c retained national roster preflight offline
+on:
+  pull_request:
+    paths:
+      - 'scripts/afo_national_roster_preflight.py'
+      - 'tests/test_afo_national_roster_preflight.py'
+      - '.github/workflows/*roster*.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/afo_national_roster_preflight.py'
+      - 'tests/test_afo_national_roster_preflight.py'
+      - '.github/workflows/*roster*.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest tests.test_afo_national_roster_preflight -v
+      - run: python3 -m scripts.afo_national_roster_preflight offline
