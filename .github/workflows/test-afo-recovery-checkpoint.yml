@@ -1,0 +1,29 @@
+name: Rehearse targeted ÄFO checkpoint recovery (N4a)
+
+on:
+  pull_request:
+    paths:
+      - "scripts/afo_recovery_checkpoint.py"
+      - "tests/test_afo_recovery_checkpoint.py"
+      - ".github/workflows/test-afo-recovery-checkpoint.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Synthetic recovery and checkpoint tests only
+        run: |
+          python -m unittest tests.test_afo_recovery_checkpoint -v
+          python -m py_compile scripts/afo_recovery_checkpoint.py
