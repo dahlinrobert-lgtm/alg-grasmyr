@@ -31,6 +31,12 @@ The caller-injected browser/callback is exercised with fake pages and responses.
   Preparation and capture are bounded by the frozen remaining time at the
   await level; page cleanup and host-level deadline still need qualification.
 
+First retained run 52784881816: 127/129 ÄFO, 3,213/3,237 ÄJO passed;
+06-003 (18 rows) had two spaces before the season delimiter and 17-010
+(6 rows) two spaces inside its area name, verified directly in pinned JSON.
+Accept these exact observed title variants only for the exact ÄFO/county/name,
+with exact season and member checks unchanged. No fuzzy ID mapping.
+
 Dedicated offline CI exercises existing parser, checkpoint and actual
 collect-one capture seam through fake Playwright objects. A separate retained
 archive check compares raw title and exact membership for 129 ÄFO on 30 Dec

@@ -45,7 +45,7 @@ jobs:
           from datetime import datetime, timezone
           import json
           from pathlib import Path
-          from scripts.afo_recovery_adapter import catalogue_basis, report_title
+          from scripts.afo_recovery_adapter import catalogue_basis, report_title_matches
           from scripts.afo_recovery_checkpoint import validate_record
           data = Path("retained-data/data")
           dashboard = json.loads((data / "national_afo_dashboard.json").read_text())
@@ -61,7 +61,7 @@ jobs:
           for afo_id, item in basis["candidates"].items():
               r = json.loads(paths[afo_id].read_text())
               try:
-                  assert r["report_name_from_api"] == report_title(item), "title mismatch"
+                  assert report_title_matches(item, r["report_name_from_api"]), "title mismatch"
                   validate_record(item, r, basis)
                   rows += r["source_row_count"]
               except Exception as exc:

@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, patch
 
 from scripts import snapshot_national_afo as producer
 from scripts.afo_recovery_adapter import (
-    ADAPTER_SCHEMA, catalogue_basis, make_record, report_title, run_review, Report3Adapter,
+    ADAPTER_SCHEMA, catalogue_basis, make_record, report_title, report_title_matches, run_review, Report3Adapter,
 )
 from scripts.afo_recovery_checkpoint import (
     freeze, ReviewAreaError, GlobalHold, TransientAreaError,
@@ -192,6 +192,18 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
             r = await run_review(self.root, self.basis, object(), self.now, self.sleep, prepare=prepare, capture=capture)
             self.assertTrue(r["global_hold"])
         self.assertEqual(calls, ["01-001"])
+
+    def test_retained_whitespace_variants_not_identity_aliases(self):
+        for id, county, afo, original, variant in (
+            ("06-003", "Jönköpings län", "ÄFO 3 Centrala Väster-E4", "Väster-E4 - ", "Väster-E4  - "),
+            ("17-010", "Värmlands län", "Vänern-Möckeln ÄFO", "Möckeln ÄFO", "Möckeln  ÄFO"),
+        ):
+            item = dict(self.items[0], afo_id=id, county=county, afo_name=afo)
+            title = report_title(item).replace(original, variant)
+            self.assertTrue(report_title_matches(item, title))
+            self.assertFalse(report_title_matches(dict(item, afo_id="99-999"), title))
+            self.assertFalse(report_title_matches(item, title + " "))
+            self.assertFalse(report_title_matches(item, title.replace("2026/2027", "2025/2026")))
 
     def test_catalogue_basis_binds_exact_frozen_membership(self):
         path, meta = self.root / "catalog.csv", self.root / "catalog.json"

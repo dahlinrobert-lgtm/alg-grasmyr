@@ -65,6 +65,23 @@ def report_title(item):
             + item["county"] + "\\" + item["afo_name"] + " - " + item["hunting_season"])
 
 
+def report_title_matches(item, observed):
+    expected = report_title(item)
+    if observed == expected:
+        return True
+    # Retained 30 December evidence: only these two exact whitespace variants.
+    # No fuzzy geographical match, no identity alias or global normalization.
+    variants = {
+        ("06-003", "Jönköpings län", "ÄFO 3 Centrala Väster-E4"):
+            ("ÄFO 3 Centrala Väster-E4 - ", "ÄFO 3 Centrala Väster-E4  - "),
+        ("17-010", "Värmlands län", "Vänern-Möckeln ÄFO"):
+            ("Vänern-Möckeln ÄFO - ", "Vänern-Möckeln  ÄFO - "),
+    }
+    key = (item["afo_id"], item["county"], item["afo_name"])
+    pair = variants.get(key)
+    return bool(pair and observed == expected.replace(*pair, 1))
+
+
 def validate_capture(item, basis, capture):
     """Validate response-derived geographic title and observed controls, not echoed metadata."""
     observed = capture["selector_readback"]
@@ -80,7 +97,7 @@ def validate_capture(item, basis, capture):
     if not isinstance(payload, dict) or payload.get("Error") or payload.get("Errors"):
         raise GlobalHold("Unknown source error envelope")
     data = payload.get("Data")
-    if not isinstance(data, dict) or data.get("ReportName") != report_title(item):
+    if not isinstance(data, dict) or not report_title_matches(item, data.get("ReportName")):
         raise ReviewAreaError("Response report title disagrees with frozen scope")
     return data
 
