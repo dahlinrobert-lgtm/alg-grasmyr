@@ -169,6 +169,9 @@ def area_state(root, basis, afo_id):
                 received = utc(datetime.fromisoformat(capture["received_at_utc"]))
                 if not start <= received <= end or make_record(own, basis, capture) != record:
                     raise ValueError("Accepted response capture/replay mismatch")
+            if basis.get("adapter_schema") == "afo_report3_strict_fixture_v1":
+                from .afo_report3_strict import validate_success
+                validate_success(own, basis, record, start, end)
         elif latest not in {"transient", "review", "global_hold", "deadline"}:
             raise ValueError("Unknown attempt state")
     if any(not (area / p.name.replace(".result.json", ".start.json")).exists() for p in outcomes):
@@ -189,6 +192,10 @@ async def recover(root: Path, basis, fetch, now, sleep, *, repaired_ids=(), pers
             persist(path.relative_to(root).as_posix(), value)
         create(path, value)
 
+    strict = basis.get("adapter_schema") == "afo_report3_strict_fixture_v1"
+    if strict:
+        from .afo_report3_strict import validate_basis, validate_success
+        validate_basis(basis)
     root.mkdir(parents=True, exist_ok=True)
     lock = root / ".writer-lock"
     lock.mkdir()  # Single local writer; stale lock requires explicit custody review.
@@ -207,14 +214,18 @@ async def recover(root: Path, basis, fetch, now, sleep, *, repaired_ids=(), pers
         # A previous global HOLD cannot be bypassed by a restart.
         global_hold = any(s[0] == "global_hold" for s in states.values())
         deadline = datetime.fromisoformat(basis["deadline_utc"])
-        while not global_hold and utc(now()) < deadline:
+        def source_budget_exhausted():
+            return strict and sum(s[1] for s in states.values()) >= basis["source_attempt_limit"]
+        if strict and sum(s[1] for s in states.values()) > basis["source_attempt_limit"]:
+            raise ValueError("Persisted source attempt ceiling exceeded")
+        while not global_hold and utc(now()) < deadline and not source_budget_exhausted():
             eligible = [a for a in ids if states[a][1] < basis["max_attempts"] and
                         (states[a][0] in {"pending", "transient", "interrupted"}
                          or (states[a][0] == "review" and a in repaired))]
             if not eligible:
                 break
             for afo_id in eligible:
-                if utc(now()) >= deadline or global_hold:
+                if utc(now()) >= deadline or global_hold or source_budget_exhausted():
                     break
                 repaired.discard(afo_id)
                 attempt = states[afo_id][1] + 1
@@ -231,6 +242,9 @@ async def recover(root: Path, basis, fetch, now, sleep, *, repaired_ids=(), pers
                     if utc(now()) >= deadline:
                         result["status"] = "deadline"
                     else:
+                        if strict:
+                            validate_success(item, basis, record,
+                                             datetime.fromisoformat(start["started_utc"]), utc(now()))
                         result.update(status="success", record=record, record_sha256=digest(record))
                 except GlobalHold as exc:
                     result.update(status="global_hold", diagnostic=str(exc)[:300])
@@ -251,7 +265,7 @@ async def recover(root: Path, basis, fetch, now, sleep, *, repaired_ids=(), pers
                 result["finished_utc"] = utc(now()).isoformat()
                 save(area / f"{attempt:02d}.result.json", result)
                 states[afo_id] = area_state(root, basis, afo_id)
-            if global_hold or utc(now()) >= deadline:
+            if global_hold or utc(now()) >= deadline or source_budget_exhausted():
                 break
             if any(s[0] in {"transient", "interrupted"} and s[1] < basis["max_attempts"] for s in states.values()):
                 if (deadline - utc(now())).total_seconds() <= 60:
@@ -266,6 +280,10 @@ async def recover(root: Path, basis, fetch, now, sleep, *, repaired_ids=(), pers
                    "pending": {a: {"status": s[0], "attempts": s[1]} for a, s in states.items() if s[0] != "success"},
                    "production_write": False, "deletion_events": 0, "historical_alerts": 0,
                    "global_hold": global_hold}
+        if strict:
+            receipt.update(source_attempts_reserved=sum(s[1] for s in states.values()),
+                           source_attempt_limit=basis["source_attempt_limit"],
+                           source_budget_exhausted=bool(source_budget_exhausted() and not receipt["complete"]))
         save(root / "reviews" / f"{uuid.uuid4().hex}.json", receipt)
         return receipt
     finally:
