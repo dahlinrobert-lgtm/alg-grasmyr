@@ -30,6 +30,14 @@ class ParityTests(unittest.TestCase):
         self.assertEqual(compare_values("Ja", "Nej", True), "different_observations")
         self.assertEqual(compare_values("maybe", "Ja", True), "invalid")
 
+    def test_explicit_percentage_fields(self):
+        self.assertEqual(compare_values("106%", "106,0 %", percentage=True), "equal")
+        self.assertEqual(compare_values("58%", "58", percentage=True), "invalid")
+        self.assertEqual(compare_values("58%", "58%"), "invalid")
+        self.assertEqual(compare_values("-", "0%", percentage=True), "one_unavailable")
+        self.assertEqual(compare_values("42%", "43%", percentage=True), "different_observations")
+        self.assertEqual(compare_values("42%%", "42%", percentage=True), "invalid")
+
     def test_regional_snapshot_checksum_and_scope_fail_closed(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

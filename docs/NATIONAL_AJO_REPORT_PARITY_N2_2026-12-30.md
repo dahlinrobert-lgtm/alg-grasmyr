@@ -29,11 +29,19 @@ second is included through 16:51:54.999999 UTC. The retained final
 observation is 16:51:54.913903 UTC; its later capture time is distinct.
 A timestamp in the next second is rejected by regression coverage.
 
+Audit run 52775513529 matched all 30 portal IDs and observed only 120
+appended -A suffixes. It identified 84 invalid comparisons confined to five
+percentage fields. Retained real pair 718551 confirms both reports encode
+explicit percentages (58%, 42%, 96%, 106%, 100%). The comparison now
+requires a percent suffix only for those five mapped fields; retains values
+over 100%; rejects ambiguous unitless and malformed values. Other fields
+remain strict decimals/status. The corrected full replay is required.
+
 Same-day differences are not automatically parser errors, and equality is
 cohort evidence, not proof of all report-4 values nationally. A single
 retained real pair (portal ID 717433) was checked locally: 17 equal values,
 six unavailable in both, observed source registration matches. This is
-not the full 30-area result. All 16 targeted local tests passed; the hosted
+not the full 30-area result. All 17 targeted local tests passed; the hosted
 run must be inspected for N2 counts, discrepancies and source hashes.
 
 The one-shot workflow reads only GitHub checkout contents; no new portal

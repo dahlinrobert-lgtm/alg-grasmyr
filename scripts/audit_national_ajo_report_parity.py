@@ -56,12 +56,16 @@ def classify_display(catalogue: str, observed: str) -> str:
     return "other_difference"
 
 
-def canonical(value: str | None, status: bool = False):
+def canonical(value: str | None, status: bool = False, percentage: bool = False):
     if value is None or value.strip() in {"", "-", "–"}:
         return "unavailable", None
     s = value.strip()
     if status:
         return ("value", s) if s in {"Ja", "Nej"} else ("invalid", None)
+    if percentage:
+        if not s.endswith("%"):
+            return "invalid", None
+        s = s[:-1].rstrip()
     # Strict decimal syntax: Swedish comma or decimal point; spaced thousands
     # only if the grouping is explicit. Never infer "-" as zero.
     if not re.fullmatch(r"(?:[0-9]+|[0-9]{1,3}(?:[ \u00a0\u202f][0-9]{3})+)(?:[,.][0-9]+)?", s):
@@ -69,9 +73,9 @@ def canonical(value: str | None, status: bool = False):
     return "value", Decimal(re.sub(r"[ \u00a0\u202f]", "", s).replace(",", "."))
 
 
-def compare_values(a: str | None, b: str | None, status: bool = False) -> str:
-    ka, va = canonical(a, status)
-    kb, vb = canonical(b, status)
+def compare_values(a: str | None, b: str | None, status: bool = False, percentage: bool = False) -> str:
+    ka, va = canonical(a, status, percentage)
+    kb, vb = canonical(b, status, percentage)
     if "invalid" in (ka, kb):
         return "invalid"
     if ka == kb == "unavailable":
@@ -202,7 +206,7 @@ def run(root: Path, historical_dashboard: Path) -> dict:
         ) if regional_v != national_v]
         statuses = {}
         for k, v in MAPPING.items():
-            status = compare_values(national.get(k), row.get(v), k == "FinishedReporting")
+            status = compare_values(national.get(k), row.get(v), k == "FinishedReporting", v.endswith("_pct"))
             field_counts[k][status] += 1
             statuses[k] = status
         diffs = [{"field": k, "classification": v, "report3": national.get(k),
