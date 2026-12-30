@@ -57,6 +57,57 @@ class TestSeason(unittest.TestCase):
         for options in [[],[good,good],[{**good,"disabled":True}],
                         [{**good,"value":json.dumps({"Id":3,"Name":"ÄJO","HuntingArea":"0"})}]]:
             with self.assertRaises(ValueError): s.report_option(options)
+    def test_failure_codes(self):
+        good={"label":s.SEASON,"value":"2026","disabled":False}
+        cases=[([],s.Reason.SEASON_MISSING),([good,good],s.Reason.SEASON_DUPLICATE),
+               ([{**good,"disabled":True}],s.Reason.SEASON_DISABLED),
+               ([{**good,"value":"bad value"}],s.Reason.SEASON_VALUE_FORMAT),
+               ([good,{**good,"label":"other"}],s.Reason.SEASON_VALUE_DUPLICATE)]
+        for opts,reason in cases:
+            with self.subTest(reason=reason), self.assertRaises(s.ProbeHold) as cm:
+                s.exact_season(opts)
+            self.assertEqual(cm.exception.reason,reason)
+
+    def test_report_failure_codes(self):
+        config={"Id":3,"Name":"ÄFO","HuntingArea":"0"}
+        make=lambda c,d=False: {"value":json.dumps(c),"disabled":d}
+        good=make(config)
+        cases=[([],s.Reason.REPORT_MISSING),([good,good],s.Reason.REPORT_DUPLICATE),
+               ([make(config,True)],s.Reason.REPORT_DISABLED),
+               ([make({**config,"Name":"wrong"})],s.Reason.REPORT_NAME),
+               ([make({**config,"HuntingArea":0})],s.Reason.REPORT_HUNTING_AREA)]
+        for opts,reason in cases:
+            with self.subTest(reason=reason), self.assertRaises(s.ProbeHold) as cm:
+                s.report_option(opts)
+            self.assertEqual(cm.exception.reason,reason)
+
+    def test_hold_redaction_and_transport_distinction(self):
+        b=s.Budget()
+        b.stage="FROM_OPTIONS"
+        b.option_counts["FROM_OPTIONS"]=0
+        b.gets=11
+        b.bytes=386102
+        b.record_route_failure(s.Reason.MEDIA)
+        raw=json.dumps(s.hold_receipt(b,ValueError("private URL / raw DOM / token")))
+        for value in ("private URL","raw DOM","token"):
+            self.assertNotIn(value,raw)
+        receipt=json.loads(raw)
+        self.assertEqual(receipt["reason"],"UNEXPECTED_ERROR")
+        self.assertEqual(receipt["route_failure_counts"],{"MEDIA":1})
+        self.assertEqual(receipt["blocked_requests"],0)
+        self.assertEqual(receipt["option_counts"],{"FROM_OPTIONS":0})
+        self.assertFalse(receipt["national_collection_authorized"])
+        self.assertEqual(s.hold_receipt(b,s.ProbeHold(s.Reason.SEASON_MISSING))["reason"],"SEASON_MISSING")
+
+    def test_route_error_codes(self):
+        from urllib.error import HTTPError, URLError
+        for error,reason in [(HTTPError("private",403,"private",None,None),s.Reason.HTTP_ERROR),
+                             (URLError("private"),s.Reason.NETWORK_ERROR),
+                             (TimeoutError("private"),s.Reason.TIMEOUT),
+                             (ValueError("private"),s.Reason.ROUTE_OTHER),
+                             (s.ProbeHold(s.Reason.REQUEST_SCOPE),s.Reason.REQUEST_SCOPE)]:
+            self.assertEqual(s.route_reason(error),reason)
+
     def test_owner(self):
         e={"GITHUB_REPOSITORY":"dahlinrobert-lgtm/alg-grasmyr","GITHUB_REF":"refs/heads/main",
            "GITHUB_EVENT_NAME":"workflow_dispatch","GITHUB_ACTOR":"dahlinrobert-lgtm",

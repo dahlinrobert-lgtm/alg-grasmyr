@@ -8,9 +8,10 @@ from __future__ import annotations
 import json
 import os
 import re
-import sys
 import time
 from datetime import timedelta
+from enum import Enum
+from urllib.error import HTTPError, URLError
 from pathlib import Path
 from urllib.request import Request, ProxyHandler, build_opener
 
@@ -29,6 +30,65 @@ MAX_ONE = 1024 * 1024
 MAX_SECONDS = 60
 # No URLs derived from API response fields, no query strings, redirects or API calls.
 ASSET = re.compile(r"(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+\.(?:js|css)$", re.I)
+
+
+class Reason(str, Enum):
+    REQUEST_SCOPE = "REQUEST_SCOPE"
+    HTTP_RESPONSE = "HTTP_RESPONSE"
+    HTTP_ERROR = "HTTP_ERROR"
+    NETWORK_ERROR = "NETWORK_ERROR"
+    ENCODING = "ENCODING"
+    MEDIA = "MEDIA"
+    BODY_CAP = "BODY_CAP"
+    DEADLINE = "DEADLINE"
+    INCOMPLETE_BODY = "INCOMPLETE_BODY"
+    ROUTE_OTHER = "ROUTE_OTHER"
+    WEBSOCKET = "WEBSOCKET"
+    REPORT_MISSING = "REPORT_MISSING"
+    REPORT_DUPLICATE = "REPORT_DUPLICATE"
+    REPORT_DISABLED = "REPORT_DISABLED"
+    REPORT_NAME = "REPORT_NAME"
+    REPORT_HUNTING_AREA = "REPORT_HUNTING_AREA"
+    SEASON_MISSING = "SEASON_MISSING"
+    SEASON_DUPLICATE = "SEASON_DUPLICATE"
+    SEASON_DISABLED = "SEASON_DISABLED"
+    SEASON_VALUE_FORMAT = "SEASON_VALUE_FORMAT"
+    SEASON_VALUE_DUPLICATE = "SEASON_VALUE_DUPLICATE"
+    READBACK_MISMATCH = "READBACK_MISMATCH"
+    TRANSPORT_HOLD = "TRANSPORT_HOLD"
+    TIMEOUT = "TIMEOUT"
+    UNEXPECTED_ERROR = "UNEXPECTED_ERROR"
+
+
+class ProbeHold(ValueError):
+    def __init__(self, reason: Reason):
+        self.reason = reason
+        super().__init__(reason.value)
+
+
+def route_reason(exc):
+    if isinstance(exc, ProbeHold):
+        return exc.reason
+    if isinstance(exc, HTTPError):
+        return Reason.HTTP_ERROR
+    if isinstance(exc, URLError):
+        return Reason.NETWORK_ERROR
+    if isinstance(exc, TimeoutError):
+        return Reason.TIMEOUT
+    return Reason.ROUTE_OTHER
+
+
+def hold_receipt(budget, exc):
+    """Fixed codes/counters only; never raw exception text, URLs, DOM or values."""
+    reason = exc.reason if isinstance(exc, ProbeHold) else (
+        Reason.TIMEOUT if isinstance(exc, TimeoutError) or type(exc).__name__ == "TimeoutError"
+        else Reason.UNEXPECTED_ERROR)
+    return {"status":"HOLD", "reason":reason.value, "stage":budget.stage,
+            "source_gets":budget.gets, "body_bytes":budget.bytes,
+            "blocked_requests":budget.denied, "passive_blocked":budget.passive_blocked,
+            "route_failure_counts":dict(budget.route_failure_counts),
+            "option_counts":dict(budget.option_counts),
+            "national_collection_authorized":False}
 
 
 def qualify_witness(raw, meta, receipt, at):
@@ -87,13 +147,20 @@ class Budget:
         self.denied=0
         self.root_seen=False
         self.passive_blocked=0
+        self.stage="BROWSER_LAUNCH"
+        self.route_failure_counts={}
+        self.option_counts={}
+
+    def record_route_failure(self, reason):
+        key=reason.value
+        self.route_failure_counts[key]=self.route_failure_counts.get(key,0)+1
 
     def reserve(self, method, url, resource):
         if (not allowed(method,url,resource) or (url == ROOT and self.root_seen)
                 or self.gets >= MAX_GETS or self.bytes >= MAX_BYTES
                 or self.clock() >= self.deadline):
             self.denied += 1
-            raise ValueError("Request outside nominated scope")
+            raise ProbeHold(Reason.REQUEST_SCOPE)
         if url == ROOT:
             self.root_seen=True
         self.gets += 1
@@ -105,45 +172,51 @@ class Budget:
         req=Request(url, method="GET", headers={"Accept-Encoding":"identity"})
         with opener.open(req, timeout=min(10,max(.1,self.deadline-self.clock()))) as response:
             if response.status != 200 or response.geturl() != url:
-                raise ValueError("Unexpected response")
+                raise ProbeHold(Reason.HTTP_RESPONSE)
             if response.headers.get("Content-Encoding","identity").lower() != "identity":
-                raise ValueError("Unexpected encoding")
+                raise ProbeHold(Reason.ENCODING)
             mime=response.headers.get_content_type()
             accepted={"document":{"text/html"},"script":{"application/javascript","text/javascript","application/x-javascript"},
                       "stylesheet":{"text/css"}}
             if mime not in accepted[resource]:
-                raise ValueError("Unexpected media")
+                raise ProbeHold(Reason.MEDIA)
             length=response.headers.get("Content-Length")
             if length is not None and (not length.isdecimal() or int(length)>cap):
-                raise ValueError("Body cap")
+                raise ProbeHold(Reason.BODY_CAP)
             parts=[]
             total=0
             while True:
                 if self.clock()>=self.deadline:
-                    raise TimeoutError("Deadline")
+                    raise ProbeHold(Reason.DEADLINE)
                 part=response.read(min(8192,cap+1-total))
                 if not part:
                     break
                 total+=len(part)
                 self.bytes+=len(part)
-                if total>cap or self.clock()>=self.deadline:
-                    raise ValueError("Body/time cap")
+                if total>cap:
+                    raise ProbeHold(Reason.BODY_CAP)
+                if self.clock()>=self.deadline:
+                    raise ProbeHold(Reason.DEADLINE)
                 parts.append(part)
             if length is not None and int(length)!=total:
-                raise ValueError("Incomplete body")
+                raise ProbeHold(Reason.INCOMPLETE_BODY)
             return b"".join(parts),response.headers.get("Content-Type")
 
 
 def exact_season(options):
     matches=[o for o in options if o.get("label")==SEASON]
+    if not matches:
+        raise ProbeHold(Reason.SEASON_MISSING)
     if len(matches)!=1:
-        raise ValueError("Ambiguous or missing season")
+        raise ProbeHold(Reason.SEASON_DUPLICATE)
     o=matches[0]
     value=o.get("value")
-    if (o.get("disabled") is not False or not isinstance(value,str)
-            or not re.fullmatch(r"[A-Za-z0-9_./-]{1,40}",value)
-            or sum(v.get("value")==value for v in options)!=1):
-        raise ValueError("Invalid/ambiguous season value")
+    if o.get("disabled") is not False:
+        raise ProbeHold(Reason.SEASON_DISABLED)
+    if not isinstance(value,str) or not re.fullmatch(r"[A-Za-z0-9_./-]{1,40}",value):
+        raise ProbeHold(Reason.SEASON_VALUE_FORMAT)
+    if sum(v.get("value")==value for v in options)!=1:
+        raise ProbeHold(Reason.SEASON_VALUE_DUPLICATE)
     return {"label":SEASON,"value":value}
 
 
@@ -156,11 +229,17 @@ def report_option(options):
             continue
         if isinstance(config,dict) and str(config.get("Id"))=="3":
             matches.append((o,config))
+    if not matches:
+        raise ProbeHold(Reason.REPORT_MISSING)
     if len(matches)!=1:
-        raise ValueError("Missing or ambiguous report")
+        raise ProbeHold(Reason.REPORT_DUPLICATE)
     o,config=matches[0]
-    if o["disabled"] is not False or config.get("Name")!="ÄFO" or config.get("HuntingArea")!="0":
-        raise ValueError("Wrong report config")
+    if o["disabled"] is not False:
+        raise ProbeHold(Reason.REPORT_DISABLED)
+    if config.get("Name")!="ÄFO":
+        raise ProbeHold(Reason.REPORT_NAME)
+    if config.get("HuntingArea")!="0":
+        raise ProbeHold(Reason.REPORT_HUNTING_AREA)
     return o["value"]
 
 
@@ -175,42 +254,61 @@ def observe(budget, *, executable_path=None):
         try:
             body,mime=budget.fetch(req.method,req.url,req.resource_type)
             route.fulfill(status=200,content_type=mime,body=body)
-        except Exception:
+        except Exception as exc:
+            budget.record_route_failure(route_reason(exc))
             route.abort()
-            failures.append(True)
     def options(locator):
         return locator.locator("option").evaluate_all(
             "(els)=>els.map(o=>({label:(o.text||'').trim(),value:o.value,disabled:o.matches(':disabled')}))")
-    failures=[]
+    def read_options(locator, stage):
+        budget.stage=stage
+        result=options(locator)
+        budget.option_counts[stage]=len(result)
+        return result
+
+    def close_websocket(ws):
+        budget.record_route_failure(Reason.WEBSOCKET)
+        ws.close()
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path=executable_path,args=["--disable-background-networking"])
         try:
+            budget.stage="CONTEXT_SETUP"
             context=browser.new_context(service_workers="block",accept_downloads=False)
             context.route("**/*",route_handler)
-            context.route_web_socket("**/*",lambda ws: (failures.append(True),ws.close()))
+            context.route_web_socket("**/*",close_websocket)
             page=context.new_page()
             page.set_default_timeout(10000)
+            budget.stage="NAVIGATION"
             page.goto(ROOT,wait_until="domcontentloaded",timeout=20000)
             selects=page.locator("select")
+            budget.stage="SELECTOR_STRUCTURE"
             selects.nth(5).wait_for(state="attached")
-            value=report_option(options(selects.nth(0)))
+            value=report_option(read_options(selects.nth(0),"REPORT_OPTIONS"))
+            budget.stage="SELECT_REPORT"
             selects.nth(0).select_option(value=value)
             # Do not select county/AFO or press Visa statistik. If season choices
             # depend on dynamic lookup, this bounded probe must HOLD.
             page.wait_for_timeout(500)
-            first=exact_season(options(selects.nth(3)))
+            first=exact_season(read_options(selects.nth(3),"FROM_OPTIONS"))
+            budget.stage="SELECT_FROM"
             selects.nth(3).select_option(value=first["value"])
             page.wait_for_timeout(500)
-            second=exact_season(options(selects.nth(4)))
+            second=exact_season(read_options(selects.nth(4),"TO_OPTIONS"))
+            budget.stage="SELECT_TO"
             selects.nth(4).select_option(value=second["value"])
             page.wait_for_timeout(500)
+            budget.stage="READBACK"
             if (selects.nth(0).input_value()!=value
                     or selects.nth(3).input_value()!=first["value"]
                     or selects.nth(4).input_value()!=second["value"]
                     or exact_season(options(selects.nth(3)))!=first
-                    or exact_season(options(selects.nth(4)))!=second
-                    or failures or budget.denied or budget.clock()>=budget.deadline):
-                raise ValueError("Selector/readback/transport HOLD")
+                    or exact_season(options(selects.nth(4)))!=second):
+                raise ProbeHold(Reason.READBACK_MISMATCH)
+            budget.stage="TRANSPORT_CHECK"
+            if budget.route_failure_counts or budget.denied:
+                raise ProbeHold(Reason.TRANSPORT_HOLD)
+            if budget.clock()>=budget.deadline:
+                raise ProbeHold(Reason.DEADLINE)
             return {"from":first,"to":second}
         finally:
             browser.close()
@@ -230,8 +328,7 @@ def main():
                           "body_bytes":budget.bytes,"passive_blocked":budget.passive_blocked,"report_submissions":0,
                           "national_collection_authorized":False}))
     except Exception as exc:
-        print(json.dumps({"status":"HOLD","error_type":type(exc).__name__,"source_gets":budget.gets,
-                          "body_bytes":budget.bytes,"blocked_requests":budget.denied}))
+        print(json.dumps(hold_receipt(budget,exc)))
         raise SystemExit(1)
 
 
@@ -239,5 +336,6 @@ if __name__=="__main__":
     try:
         main()
     except Exception as exc:
-        print(json.dumps({"status":"HOLD","error_type":type(exc).__name__}))
+        print(json.dumps({"status":"HOLD","stage":"PRECHECK","reason":"PRECHECK_FAILED",
+                          "national_collection_authorized":False}))
         raise SystemExit(1)
