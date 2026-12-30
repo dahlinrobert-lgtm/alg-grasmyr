@@ -176,12 +176,19 @@ def area_state(root, basis, afo_id):
     return latest, len(starts), record
 
 
-async def recover(root: Path, basis, fetch, now, sleep, *, repaired_ids=()):
+async def recover(root: Path, basis, fetch, now, sleep, *, repaired_ids=(), persist=None):
     """Sequential first pass; retry only pending/transient areas. Preserve receipts.
 
     fetch is an injected async callback, never invoked on an already successful area.
     A repaired ID is an explicit operator decision, not an automatic retry of schema errors.
     """
+    def save(path, value):
+        # Durable receipt must commit before its local working copy and before
+        # any subsequent fetch. A persistence exception is never a source error.
+        if persist is not None:
+            persist(path.relative_to(root).as_posix(), value)
+        create(path, value)
+
     root.mkdir(parents=True, exist_ok=True)
     lock = root / ".writer-lock"
     lock.mkdir()  # Single local writer; stale lock requires explicit custody review.
@@ -191,7 +198,7 @@ async def recover(root: Path, basis, fetch, now, sleep, *, repaired_ids=()):
             if read(frozen) != basis:
                 raise ValueError("Frozen collection changed")
         else:
-            create(frozen, basis)
+            save(frozen, basis)
         ids = sorted(basis["candidates"])
         repaired = set(repaired_ids)
         if not repaired.issubset(ids):
@@ -215,7 +222,7 @@ async def recover(root: Path, basis, fetch, now, sleep, *, repaired_ids=()):
                 area = root / "areas" / afo_id
                 start = {"basis_sha256": digest(basis), "afo_id": afo_id,
                          "attempt": attempt, "started_utc": utc(now()).isoformat()}
-                create(area / f"{attempt:02d}.start.json", start)
+                save(area / f"{attempt:02d}.start.json", start)
                 result = {"start_sha256": digest(start)}
                 record = None
                 try:
@@ -242,7 +249,7 @@ async def recover(root: Path, basis, fetch, now, sleep, *, repaired_ids=()):
                     result.update(status="global_hold", diagnostic=type(exc).__name__)
                     global_hold = True
                 result["finished_utc"] = utc(now()).isoformat()
-                create(area / f"{attempt:02d}.result.json", result)
+                save(area / f"{attempt:02d}.result.json", result)
                 states[afo_id] = area_state(root, basis, afo_id)
             if global_hold or utc(now()) >= deadline:
                 break
@@ -259,8 +266,9 @@ async def recover(root: Path, basis, fetch, now, sleep, *, repaired_ids=()):
                    "pending": {a: {"status": s[0], "attempts": s[1]} for a, s in states.items() if s[0] != "success"},
                    "production_write": False, "deletion_events": 0, "historical_alerts": 0,
                    "global_hold": global_hold}
-        create(root / "reviews" / f"{uuid.uuid4().hex}.json", receipt)
+        save(root / "reviews" / f"{uuid.uuid4().hex}.json", receipt)
         return receipt
     finally:
         lock.rmdir()
+
 

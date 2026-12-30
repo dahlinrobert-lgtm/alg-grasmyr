@@ -1,0 +1,86 @@
+name: Rehearse durable AFO recovery and historical replay (N4)
+on:
+  pull_request:
+    paths:
+      - "scripts/afo_durable_recovery.py"
+      - "scripts/afo_historical_replay.py"
+      - "scripts/afo_recovery_checkpoint.py"
+      - "scripts/afo_recovery_adapter.py"
+      - "scripts/snapshot_national_afo.py"
+      - "scripts/compare_national_ajo_snapshots.py"
+      - "tests/test_afo_durable_recovery.py"
+      - "tests/test_afo_historical_replay.py"
+      - ".github/workflows/test-afo-durable-recovery.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 5a9d825a4a95e4b3e0cff0a7242ed64b42ef6690
+          path: retained-data
+          sparse-checkout: |
+            /data/national_afo_dashboard.json
+            /data/national_area_catalog/national_area_catalog.csv
+            /data/national_area_catalog/national_area_catalog.json
+            /data/national_afo_snapshots/*/2026-12-29.json
+            /data/national_afo_snapshots/*/2026-12-30.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install playwright
+      - name: Offline recovery, replay and regression tests (no Chromium)
+        run: |
+          python -m unittest tests.test_afo_durable_recovery tests.test_afo_historical_replay tests.test_afo_recovery_adapter tests.test_afo_recovery_checkpoint tests.test_national_afo_snapshot -v
+      - name: Replay retained national days through partial then complete admission
+        run: |
+          python - <<'PY2'
+          from datetime import datetime, timezone
+          import json
+          from pathlib import Path
+          from scripts.afo_recovery_adapter import catalogue_basis
+          from scripts.afo_historical_replay import review_day, admit
+          data = Path("retained-data/data")
+          dashboard = json.loads((data / "national_afo_dashboard.json").read_text())
+          assert dashboard["snapshot_date"] == "2026-12-30"
+          ids = {x["afo_id"] for x in dashboard["areas"]}
+          root = data / "national_afo_snapshots"
+          def load(day, omitted=()):
+              basis = catalogue_basis(data/"national_area_catalog/national_area_catalog.csv",
+                  data/"national_area_catalog/national_area_catalog.json", ids, "retained-review",
+                  datetime.fromisoformat(day).replace(hour=12,tzinfo=timezone.utc))
+              return review_day(root,basis,omitted_ids=omitted)
+          old = load("2026-12-29")
+          new = load("2026-12-30")
+          partial = load("2026-12-30", [sorted(ids)[0]])
+          def counts(obs):
+              return {"afo":len(obs["areas"]),"ajo":sum(len(a["rows"]) for a in obs["areas"].values()),
+                      "rejected":obs["rejected"],"extras":obs["extra_ids"]}
+          print("::notice title=Retained day qualification::" + json.dumps({"old":counts(old),"new":counts(new),"partial":counts(partial)},ensure_ascii=False))
+          assert old["complete"] and new["complete"] and not partial["complete"]
+          assert counts(old)["afo"] == counts(new)["afo"] == 129
+          assert counts(old)["ajo"] == counts(new)["ajo"] == 3237
+          assert counts(partial)["afo"] == 128
+          empty,r0 = admit(None,partial)
+          assert empty is None and r0["status"] == "quarantined_partial"
+          baseline,r1 = admit(None,old)
+          carried,r2 = admit(baseline,partial)
+          assert carried is baseline and r2["diagnostic_diff"] is None
+          updated,r3 = admit(carried,new)
+          replay,r4 = admit(updated,new)
+          assert r1["status"] == "first_baseline" and r3["status"] == "complete_diagnostic"
+          assert r4["status"] == "exact_replay" and replay is updated
+          assert r3["diagnostic_diff"]["missing_unconfirmed"] == r3["diagnostic_diff"]["added"] == 0
+          assert all(r["deletion_events"] == r["historical_alerts"] == 0 and not r["production_write"] for r in (r0,r1,r2,r3,r4))
+          print("::notice title=N4b historical replay::" + json.dumps({"baseline":r1,"partial":r2,"updated":r3,"replay":r4}))
+          PY2
