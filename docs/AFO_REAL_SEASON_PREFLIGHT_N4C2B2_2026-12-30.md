@@ -65,3 +65,8 @@ Local 9 new pure tests and 9 existing roster tests passed; the actual synthetic
 Chromium fixture (two tests: selector success and blocked report POST) is
 staged in hosted CI. Local Chromium launch failed because its binary is absent,
 not a portal or fixture result. Require hosted fixture success before nomination.
+
+Initial hosted CI 52849287487: 18/18 pure tests PASS. Chromium installation
+failed before browser test execution because ubuntu-latest resolved to
+Ubuntu 26.04, unsupported by Playwright 1.56.0. Pin both dedicated workflows
+to ubuntu-24.04; do not alter existing producer workflows or change Playwright.
