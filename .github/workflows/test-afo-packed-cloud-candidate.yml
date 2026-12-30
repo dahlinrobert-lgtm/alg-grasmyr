@@ -1,0 +1,28 @@
+name: Test packed report-3 cloud candidate offline N4c.2a
+on:
+  pull_request:
+    paths:
+      - "scripts/afo_packed_cloud_candidate.py"
+      - "scripts/afo_compact_candidate.py"
+      - "scripts/afo_cloud_journal.py"
+      - "scripts/afo_recovery_checkpoint.py"
+      - "scripts/afo_durable_recovery.py"
+      - "tests/test_afo_packed_cloud_candidate.py"
+      - "tests/test_afo_cloud_journal.py"
+      - "tests/test_afo_compact_candidate.py"
+      - ".github/workflows/test-afo-packed-cloud-candidate.yml"
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest tests.test_afo_packed_cloud_candidate tests.test_afo_cloud_journal tests.test_afo_compact_candidate -v
+      - run: python -m py_compile scripts/afo_packed_cloud_candidate.py
