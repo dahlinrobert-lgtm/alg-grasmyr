@@ -1,0 +1,29 @@
+name: N4c private packed SDK boundary offline
+on:
+  pull_request:
+    paths:
+      - 'scripts/afo_*.py'
+      - 'tests/test_afo_*.py'
+      - '.github/workflows/*afo*'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/afo_*.py'
+      - 'tests/test_afo_*.py'
+      - '.github/workflows/*afo*'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install 'azure-core==1.41.0' 'azure-identity==1.27.1' 'azure-storage-blob==12.31.1' 'playwright==1.56.0'
+      - run: python -c 'import azure.storage.blob, azure.identity, azure.core; print(azure.storage.blob.__version__, azure.identity.__version__, azure.core.__version__)'
+      - run: python -m unittest tests.test_afo_packed_azure_smoke tests.test_afo_packed_sdk_wire tests.test_afo_report3_strict -v

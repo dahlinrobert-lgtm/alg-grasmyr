@@ -1,0 +1,78 @@
+name: N4c packed national private synthetic smoke (owner approval required)
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: "Only after fresh IAM/retention review and one-run owner approval: N4C-PACKED-NATIONAL-SYNTHETIC-ONCE"
+        required: true
+        type: string
+      approved_sha:
+        description: "Exact approved 40-character main commit SHA"
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: afo-report3-packed-synthetic-n4c
+  cancel-in-progress: false
+env:
+  N4C_CONFIRMATION: ${{ inputs.confirmation }}
+  N4C_APPROVED_SHA: ${{ inputs.approved_sha }}
+jobs:
+  first:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == '1' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && inputs.confirmation == 'N4C-PACKED-NATIONAL-SYNTHETIC-ONCE' && inputs.approved_sha == github.sha
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      head: ${{ steps.smoke.outputs.head }}
+      opened: ${{ steps.smoke.outputs.opened }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install 'azure-core==1.41.0' 'azure-identity==1.27.1' 'azure-storage-blob==12.31.1' 'playwright==1.56.0'
+      - run: |
+          python -c 'from azure.storage.blob import BlobLeaseClient; from azure.core.pipeline.transport import HttpTransport; from azure.core.exceptions import ServiceRequestError'
+          python -m unittest tests.test_afo_packed_azure_smoke -v
+          python -c 'import os; from scripts.afo_packed_azure_smoke import require_owner_context; require_owner_context(os.environ)'
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - id: smoke
+        run: python -m scripts.afo_packed_azure_smoke first "" ""
+  second:
+    needs: first
+    if: github.ref == 'refs/heads/main' && github.run_attempt == '1' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && inputs.confirmation == 'N4C-PACKED-NATIONAL-SYNTHETIC-ONCE' && inputs.approved_sha == github.sha
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install 'azure-core==1.41.0' 'azure-identity==1.27.1' 'azure-storage-blob==12.31.1' 'playwright==1.56.0'
+      - run: python -c 'import os; from scripts.afo_packed_azure_smoke import require_owner_context; require_owner_context(os.environ)'
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - env:
+          EXPECTED_HEAD: ${{ needs.first.outputs.head }}
+          OPENED: ${{ needs.first.outputs.opened }}
+        run: python -m scripts.afo_packed_azure_smoke second "$OPENED" "$EXPECTED_HEAD"
