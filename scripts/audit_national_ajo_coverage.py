@@ -163,7 +163,10 @@ def audit(root: Path, snapshot_date: str, expected_afo_count: int = 129) -> dict
                                  "area_display_id") if e[k] != a[k]]
         if differing:
             mismatches.append({"portal_id": pid, "afo_id": a["afo_id"], "fields": differing})
-    exact = not (missing or extra or duplicate_catalog or duplicate_archive or mismatches or wrong_season)
+    membership_exact = not (missing or extra or duplicate_catalog or duplicate_archive)
+    mismatch_fields = Counter(field for item in mismatches for field in item["fields"])
+    display_only = sum(item["fields"] == ["area_display_id"] for item in mismatches)
+    exact = membership_exact and not (mismatches or wrong_season)
     core_complete = all(fields_nonblank[f] == row_count for f in CORE_FIELDS)
     return {
         "report_type": "national_ajo_coverage_audit_v1",
@@ -185,7 +188,11 @@ def audit(root: Path, snapshot_date: str, expected_afo_count: int = 129) -> dict
         "duplicate_archive_ids": duplicate_archive,
         "scope_or_display_mismatches": mismatches,
         "row_season_mismatches": wrong_season,
+        "exact_portal_id_membership": membership_exact,
         "exact_membership_and_scope": exact,
+        "scope_or_display_mismatch_field_counts": dict(sorted(mismatch_fields.items())),
+        "display_only_mismatch_count": display_only,
+        "geographic_scope_mismatch_count": len(mismatches) - display_only,
         "core_fields_nonblank": core_complete,
         "fields": {f: {"present": fields_present[f], "nonblank": fields_nonblank[f]} for f in FIELDS},
         "catalogue_sha256": _sha(catalog_path),
@@ -218,7 +225,9 @@ def main() -> int:
         handle.write("\n")
     summary = {k: report[k] for k in (
         "afo_count", "catalogue_current_season_unique_ids", "archive_row_count",
-        "archive_unique_portal_ids", "shared_portal_ids", "exact_membership_and_scope",
+        "archive_unique_portal_ids", "shared_portal_ids", "exact_portal_id_membership",
+        "exact_membership_and_scope", "scope_or_display_mismatch_field_counts",
+        "display_only_mismatch_count", "geographic_scope_mismatch_count",
         "core_fields_nonblank", "activation_allowed")}
     for k in ("missing_from_archive_unconfirmed", "unexpected_archive_ids_unconfirmed",
               "duplicate_catalogue_ids", "duplicate_archive_ids", "scope_or_display_mismatches",

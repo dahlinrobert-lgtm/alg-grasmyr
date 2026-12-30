@@ -69,6 +69,7 @@ class CoverageTests(unittest.TestCase):
     def test_exact_membership_does_not_authorize_activation_or_write_source(self):
         previous = {p: p.read_bytes() for p in self.data.rglob("*") if p.is_file()}
         r = audit(self.root, DAY, 2)
+        self.assertTrue(r["exact_portal_id_membership"])
         self.assertTrue(r["exact_membership_and_scope"])
         self.assertTrue(r["core_fields_nonblank"])
         self.assertEqual(r["shared_portal_ids"], 2)
@@ -89,7 +90,21 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(r["missing_from_archive_unconfirmed"], ["900003"])
         self.assertEqual(r["unexpected_archive_ids_unconfirmed"], ["900001"])
         self.assertEqual(r["scope_or_display_mismatches"][0]["fields"], ["afo_portal_value"])
+        self.assertFalse(r["exact_portal_id_membership"])
+        self.assertEqual(r["geographic_scope_mismatch_count"], 1)
+        self.assertEqual(r["display_only_mismatch_count"], 0)
         self.assertEqual(r["deletion_events"], 0)
+
+    def test_display_only_mismatch_not_geographic_mismatch(self):
+        self.rows[0]["area_display_id"] = "01-00-01"
+        self.write_catalog()
+        r = audit(self.root, DAY, 2)
+        self.assertTrue(r["exact_portal_id_membership"])
+        self.assertFalse(r["exact_membership_and_scope"])
+        self.assertEqual(r["display_only_mismatch_count"], 1)
+        self.assertEqual(r["geographic_scope_mismatch_count"], 0)
+        self.assertEqual(r["scope_or_display_mismatch_field_counts"], {"area_display_id": 1})
+        self.assertFalse(r["activation_allowed"])
 
     def test_duplicate_global_ids_are_detected(self):
         self.rewrite_snapshot(2, lambda x: x["raw_area_rows"][0][0].update(
