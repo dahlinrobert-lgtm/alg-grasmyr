@@ -60,3 +60,29 @@ daily run to repeat the check before approving identities.
 
 No workflow schedule, registry, snapshots, dashboard or production source
 requests are changed by this preflight.
+
+## After PR #106 merged (2026-12-30)
+
+PR #106 merged at `a19df085f65118e645dac3c8abc9a46957fac136`.
+The geographic-pilot CI workflow had a pre-existing malformed literal escaped
+newline in its path filter, causing run [#65](https://github.com/dahlinrobert-lgtm/alg-grasmyr/actions/runs/52767626204)
+(before merge) and [#67](https://github.com/dahlinrobert-lgtm/alg-grasmyr/actions/runs/52768086530)
+(after merge) to fail with no jobs. Local YAML parsing reproduces the failure.
+Repair the path list without changing test commands or the daily collection.
+
+Ordinary regional run #63 succeeded on 29 December: selector refresh 189 s,
+30-report download step 205 s, snapshot archive validation and commit passed.
+Its retained artifact [18164671201](https://github.com/dahlinrobert-lgtm/alg-grasmyr/actions/runs/52566881447/artifacts/18164671201)
+is 15,068,740 bytes and unexpired at preflight. Those timings are observations,
+not provider limits, a forecast of the 60-area run, or source-load clearance.
+
+A one-shot, read-only GitHub Actions replay verifies that exact run and
+artifact metadata; it downloads the existing artifact from GitHub, reads only
+the retained selector CSV and existing registry for the expansion diagnostic,
+and uploads only the review JSON. No new portal request, registry mutation,
+statistics report retrieval, schedule, or dashboard write is authorized.
+A technically successful replay is not identity approval: inspect the report
+and hashes, reconcile the 30 existing identities and individually review each
+addition. Retire the temporary replay workflow after the evidence is reviewed.
+If the artifact is missing or expired, HOLD rather than making a replacement
+live source request. No expanded collection until the separate load gate passes.

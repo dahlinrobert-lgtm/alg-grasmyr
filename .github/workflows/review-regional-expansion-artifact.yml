@@ -1,0 +1,90 @@
+name: Review regional expansion retained selector (one-shot)
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/review-regional-expansion-artifact.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SOURCE_RUN: "52566881447"
+      SOURCE_ARTIFACT: "18164671201"
+      SOURCE_SHA: "c90fcfa4a973185561b67ac4116bf1ec254919b9"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify pinned successful ordinary run and artifact metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" > "$RUNNER_TEMP/source-run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/artifacts" > "$RUNNER_TEMP/source-artifacts.json"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"])
+          run = json.loads((root / "source-run.json").read_text())
+          metadata = json.loads((root / "source-artifacts.json").read_text())
+          assert run["id"] == int(os.environ["SOURCE_RUN"])
+          assert run["head_sha"] == os.environ["SOURCE_SHA"]
+          assert run["head_branch"] == "main" and run["event"] == "schedule"
+          assert run["workflow_id"] == 408996670
+          assert run["status"] == "completed" and run["conclusion"] == "success"
+          matches = [a for a in metadata["artifacts"] if a["name"] == "daily-regional-algdata-snapshot"]
+          assert len(matches) == 1
+          artifact = matches[0]
+          assert artifact["id"] == int(os.environ["SOURCE_ARTIFACT"])
+          assert not artifact["expired"] and 0 < artifact["size_in_bytes"] <= 20_000_000
+          PY
+      - name: Retrieve retained artifact from GitHub only
+        uses: actions/download-artifact@v4
+        with:
+          name: daily-regional-algdata-snapshot
+          run-id: ${{ env.SOURCE_RUN }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/regional-source
+      - name: Replay selection and emit review-only evidence
+        run: |
+          python -m unittest tests.test_area_identity_catalog_diagnostic tests.test_geographic_pilot -v
+          catalog="$RUNNER_TEMP/regional-source/data/national_area_catalog/national_area_catalog.csv"
+          test -f "$catalog"
+          python -m scripts.diagnose_area_identity_catalog --catalog "$catalog" --expansion-review --out out/retained-selector-review.json > /dev/null
+          python - "$catalog" <<'PY'
+          import hashlib, json, os, sys
+          from pathlib import Path
+          path = Path("out/retained-selector-review.json")
+          report = json.loads(path.read_text())
+          review = report["regional_expansion_review"]
+          assert review["activation_allowed"] is False
+          assert all(report[k] == 0 for k in ("identity_allocations", "registry_writes", "statistics_downloads", "snapshot_writes"))
+          report["retained_source"] = {
+              "run_id": int(os.environ["SOURCE_RUN"]),
+              "artifact_id": int(os.environ["SOURCE_ARTIFACT"]),
+              "source_head_sha": os.environ["SOURCE_SHA"],
+              "catalog_sha256": hashlib.sha256(Path(sys.argv[1]).read_bytes()).hexdigest(),
+              "registry_sha256": hashlib.sha256(Path("data/regional_area_identity_registry.json").read_bytes()).hexdigest(),
+              "review_head_sha": os.environ["GITHUB_SHA"],
+          }
+          path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write("## Retained selector review (not activation)\n\n")
+              for key in ("baseline_count", "proposed_count", "retained_count", "addition_count", "blockers"):
+                  summary.write(f"- {key}: {review[key]}\n")
+          PY
+      - name: Retain diagnostic only
+        uses: actions/upload-artifact@v4
+        with:
+          name: regional-expansion-retained-selector-review
+          path: out/retained-selector-review.json
+          if-no-files-found: error
+          retention-days: 30
