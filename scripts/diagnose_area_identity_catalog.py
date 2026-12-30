@@ -162,19 +162,69 @@ def diagnose(
     }
 
 
+
+def review_regional_expansion(catalog_path: Path, registry_path: Path) -> dict:
+    """Compare the fixed 30-area baseline to a 60-area proposal, offline only."""
+    baseline = diagnose(catalog_path, registry_path, [], include_pilot_sample=True,
+                        areas_per_county=5)["pilot_sample_review"]
+    expanded = diagnose(catalog_path, registry_path, [], include_pilot_sample=True,
+                        areas_per_county=10)["pilot_sample_review"]
+    registry = load_registry(registry_path)
+
+    def by_id(sample: dict) -> dict:
+        return {item["observation"]["area_portal_id"]: item for item in sample["candidates"]}
+
+    old, new = by_id(baseline), by_id(expanded)
+    registered = set(registry)
+    retained = set(old) & set(new)
+    additions = set(new) - set(old)
+    county_counts = Counter(item["observation"]["county"] for item in new.values())
+    blockers = []
+    if len(registered) != 30 or set(old) != registered or baseline["identity_review_required_count"]:
+        blockers.append("baseline_registry_not_exact_30")
+    if len(old) != 30 or len(new) != 60 or any(county_counts[c] != 10 for c in DEFAULT_COUNTIES):
+        blockers.append("incomplete_county_coverage")
+    if retained != set(old) or len(additions) != 30:
+        blockers.append("baseline_not_retained")
+    if baseline["portal_id_collisions"] or expanded["portal_id_collisions"]:
+        blockers.append("portal_id_collision")
+    if expanded["identity_review_required_count"]:
+        blockers.append("identity_review_required")
+    # A local catalogue never establishes source limits, fresh selection or rights.
+    blockers.extend(["fresh_selector_evidence_required", "provider_load_review_required"])
+    return {
+        "mode": "offline_expansion_review_only",
+        "baseline_count": len(old),
+        "proposed_count": len(new),
+        "retained_count": len(retained),
+        "addition_count": len(additions),
+        "county_counts": dict(sorted(county_counts.items())),
+        "missing_baseline_portal_ids": sorted(set(old) - set(new)),
+        "missing_registered_portal_ids": sorted(registered - set(new)),
+        "new_candidates": [new[k] for k in sorted(additions)],
+        "blockers": blockers,
+        "activation_allowed": False,
+        "identity_allocations": 0,
+        "registry_writes": 0,
+        "statistics_downloads": 0,
+        "snapshot_writes": 0,
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--catalog", type=Path, default=Path("data/national_area_catalog/national_area_catalog.csv"))
     parser.add_argument("--registry", type=Path, default=Path("data/regional_area_identity_registry.json"))
     parser.add_argument("--portal-id", action="append", default=[])
+    parser.add_argument("--expansion-review", action="store_true", help="Compare the fixed 30 and 60 area samples offline; never activates collection")
     parser.add_argument("--pilot-sample", action="store_true", help="Review the exact bounded sample selected by the daily pilot")
     parser.add_argument("--county", action="append", dest="counties")
     parser.add_argument("--min-end-year", type=int, default=2026)
     parser.add_argument("--areas-per-county", type=int, default=5)
     parser.add_argument("--out", type=Path, default=Path("out/area-identity-diagnostic.json"))
     args = parser.parse_args()
-    if not args.portal_id and not args.pilot_sample:
-        parser.error("provide --portal-id and/or --pilot-sample")
+    if not args.portal_id and not args.pilot_sample and not args.expansion_review:
+        parser.error("provide --portal-id, --pilot-sample or --expansion-review")
     report = diagnose(
         args.catalog, args.registry, args.portal_id,
         include_pilot_sample=args.pilot_sample,
@@ -182,6 +232,8 @@ def main() -> int:
         min_end_year=args.min_end_year,
         areas_per_county=args.areas_per_county,
     )
+    if args.expansion_review:
+        report["regional_expansion_review"] = review_regional_expansion(args.catalog, args.registry)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, ensure_ascii=False, indent=2))
