@@ -1,0 +1,32 @@
+name: N4c report-3 season evidence offline
+on:
+  pull_request:
+    paths:
+      - 'scripts/afo_season_metadata.py'
+      - 'tests/test_afo_season_metadata.py'
+      - 'tests/test_afo_season_browser.py'
+      - 'docs/evidence/n4c-roster-52847969579.json'
+      - '.github/workflows/*afo-season-metadata*.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/afo_season_metadata.py'
+      - 'tests/test_afo_season_metadata.py'
+      - 'tests/test_afo_season_browser.py'
+      - 'docs/evidence/n4c-roster-52847969579.json'
+      - '.github/workflows/*afo-season-metadata*.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -p 'test_afo_season_metadata.py' -v
+      - run: python3 -m unittest discover -s tests -p 'test_afo_national_roster_preflight.py' -v
+      - run: python3 -m pip install 'playwright==1.56.0'
+      - run: python3 -m playwright install chromium
+      - run: N4C_BROWSER_FIXTURE=1 python3 -m unittest discover -s tests -p 'test_afo_season_browser.py' -v

@@ -1,0 +1,35 @@
+name: N4c report-3 season metadata one-shot (owner approval required)
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: "After separate owner GO: N4C-REPORT3-SEASON-METADATA-ONCE"
+        required: true
+        type: string
+      approved_sha:
+        description: "Exact approved 40-character main commit SHA"
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: afo-season-metadata-n4c
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == '1' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && inputs.confirmation == 'N4C-REPORT3-SEASON-METADATA-ONCE' && inputs.approved_sha == github.sha
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      N4C_SEASON_CONFIRMATION: ${{ inputs.confirmation }}
+      N4C_SEASON_APPROVED_SHA: ${{ inputs.approved_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -p 'test_afo_season_metadata.py' -v
+      - run: python3 -c 'from scripts.afo_season_metadata import *; owner(os.environ); qualify_witness(CAT.read_bytes(), META.read_bytes(), json.loads(ROSTER.read_bytes()), now_utc())'
+      - run: python3 -m pip install 'playwright==1.56.0'
+      - run: python3 -m playwright install chromium
+      - run: timeout --signal=TERM --kill-after=3s 75s python3 -m scripts.afo_season_metadata
