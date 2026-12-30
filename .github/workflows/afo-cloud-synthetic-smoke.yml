@@ -1,0 +1,63 @@
+name: N4a.4 report-3 private synthetic two-runner smoke (owner approval required)
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: "Only after owner approval of exact scope/budget: N4-SYNTHETIC-ONCE"
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: afo-report3-synthetic-n4
+  cancel-in-progress: false
+jobs:
+  first:
+    if: github.ref == 'refs/heads/main' && inputs.confirmation == 'N4-SYNTHETIC-ONCE' && github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      head: ${{ steps.smoke.outputs.head }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install 'azure-identity>=1.17,<2' 'azure-storage-blob>=12.20,<13'
+      - run: python -m unittest tests.test_afo_cloud_journal -v
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - id: smoke
+        run: python -m scripts.afo_cloud_synthetic_smoke first "synthetic-n4-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" ""
+  second:
+    needs: first
+    if: github.ref == 'refs/heads/main' && inputs.confirmation == 'N4-SYNTHETIC-ONCE' && github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install 'azure-identity>=1.17,<2' 'azure-storage-blob>=12.20,<13'
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - env:
+          EXPECTED_HEAD: ${{ needs.first.outputs.head }}
+        run: python -m scripts.afo_cloud_synthetic_smoke second "synthetic-n4-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$EXPECTED_HEAD"
