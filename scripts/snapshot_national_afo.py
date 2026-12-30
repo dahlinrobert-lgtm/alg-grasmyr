@@ -219,37 +219,85 @@ async def collect_with_recovery(browser, page, item: dict[str, str], season: str
     ) from last_error
 
 
-async def collect_one(page, item: dict[str, str], season: str) -> dict[str, Any]:
+async def collect_one(page, item: dict[str, str], season: str, *, recovery_capture=False, clock=None) -> dict[str, Any]:
+    """Legacy report-3 path, with a separate opt-in capture-only review seam."""
+    if recovery_capture:
+        from .afo_recovery_checkpoint import GlobalHold, ReviewAreaError, TransientAreaError
+        from urllib.parse import urlsplit
+        if clock is None:
+            raise ValueError("Recovery capture needs explicit UTC clock")
     selects = page.locator("select")
-    await select_exact(selects.nth(1), item["county"])
+    county_value = await select_exact(selects.nth(1), item["county"])
     await page.wait_for_timeout(300)
-    await select_exact(selects.nth(2), item["afo_name"])
+    afo_value = await select_exact(selects.nth(2), item["afo_name"])
     await page.wait_for_timeout(450)
 
     current_boundary = page.locator('input[name="optTypeAFO"][value="G"]')
     if await current_boundary.count():
         await current_boundary.check()
         await page.wait_for_timeout(250)
+    elif recovery_capture:
+        raise GlobalHold("Current-boundary selector missing")
 
-    await select_season(selects.nth(3), season)
+    from_value = await select_season(selects.nth(3), season)
     await page.wait_for_timeout(200)
-    await select_season(selects.nth(4), season)
+    to_value = await select_season(selects.nth(4), season)
+    if recovery_capture:
+        # Distinguish observed selector readback from requested metadata.
+        observed = {
+            "county": await selects.nth(1).input_value(),
+            "afo": await selects.nth(2).input_value(),
+            "from": await selects.nth(3).input_value(),
+            "to": await selects.nth(4).input_value(),
+            "current_boundary": await current_boundary.is_checked(),
+        }
+        try:
+            config = json.loads(await selects.nth(0).input_value())
+        except (ValueError, TypeError) as exc:
+            raise GlobalHold("Report configuration unreadable") from exc
+        if str(config.get("Id")) != REPORT_ID or config.get("Name") != "ÄFO" or config.get("HuntingArea") != "0":
+            raise GlobalHold("Unexpected report configuration")
+        observed["report_id"] = str(config["Id"])
+        if (county_value != item["county_portal_value"] or afo_value != item["afo_portal_value"]
+            or observed != {"county": county_value, "afo": afo_value,
+                            "from": from_value, "to": to_value, "current_boundary": True, "report_id": REPORT_ID}):
+            raise ReviewAreaError("Selector scope/readback mismatch")
+
+    def expected_response(response):
+        if "/LoadData/GetData" not in response.url or response.request.method != "POST":
+            return False
+        if not recovery_capture:
+            return True
+        url = urlsplit(response.url)
+        portal = urlsplit(PORTAL_URL)
+        return (url.scheme, url.netloc, url.path) == (
+            portal.scheme, portal.netloc, portal.path + "LoadData/GetData")
 
     response_waiter = page.expect_response(
-        lambda response: "/LoadData/GetData" in response.url
-        and response.request.method == "POST",
+        expected_response,
         timeout=30000,
     )
     button = page.locator('input[type="button"][value="Visa statistik"]')
     if not await button.count():
+        if recovery_capture:
+            raise GlobalHold("Report button missing")
         raise RuntimeError("Visa statistik button not found")
     async with response_waiter as response_info:
         await button.click()
     response = await response_info.value
     if not response.ok:
+        if recovery_capture:
+            if response.status in {408, 502, 504}:
+                raise TransientAreaError(f"HTTP {response.status}")
+            raise GlobalHold(f"HTTP {response.status}")
         raise RuntimeError(f"ÄFO report returned HTTP {response.status}")
     api_payload = await response.json()
+    received = clock() if recovery_capture else None
+    if recovery_capture and not isinstance(api_payload, dict):
+        raise GlobalHold("Unexpected report response type")
     if api_payload.get("Error") or api_payload.get("Errors"):
+        if recovery_capture:
+            raise GlobalHold("Unclassified portal error envelope")
         raise RuntimeError(f"Portal returned a report error: {api_payload.get('Error') or api_payload.get('Errors')}")
     await page.wait_for_timeout(350)
     tables = await page.evaluate("""() => Array.from(document.querySelectorAll('table')).map(t => ({
@@ -257,6 +305,9 @@ async def collect_one(page, item: dict[str, str], season: str) -> dict[str, Any]
         Array.from(tr.querySelectorAll('th,td')).map(c => (c.innerText||'').replace(/\\s+/g,' ').trim())
       )
     }))""")
+    if recovery_capture:
+        return {"payload": api_payload, "tables": tables, "selector_readback": observed,
+                "received_at_utc": received.isoformat()}
     parsed = parse_afo_api_data(api_payload.get("Data") or {}, tables)
     return {
         **item,
@@ -459,3 +510,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

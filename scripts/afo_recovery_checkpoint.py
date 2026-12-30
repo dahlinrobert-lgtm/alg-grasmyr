@@ -154,6 +154,8 @@ def area_state(root, basis, afo_id):
         latest = r["status"]
         if "rejected_record" in r and r.get("rejected_record_sha256") != digest(r["rejected_record"]):
             raise ValueError("Rejected record digest mismatch")
+        if "rejected_capture" in r and r.get("rejected_capture_sha256") != digest(r["rejected_capture"]):
+            raise ValueError("Rejected capture digest mismatch")
         if latest == "success":
             if i != len(starts) or end >= datetime.fromisoformat(basis["deadline_utc"]):
                 raise ValueError("Success not final or outside envelope")
@@ -161,6 +163,12 @@ def area_state(root, basis, afo_id):
             if r.get("record_sha256") != digest(record):
                 raise ValueError("Record digest mismatch")
             validate_record(own, record, basis)
+            if basis.get("adapter_schema") == "afo_report3_recovery_adapter_v1":
+                from .afo_recovery_adapter import make_record
+                capture = record["source_capture"]
+                received = utc(datetime.fromisoformat(capture["received_at_utc"]))
+                if not start <= received <= end or make_record(own, basis, capture) != record:
+                    raise ValueError("Accepted response capture/replay mismatch")
         elif latest not in {"transient", "review", "global_hold", "deadline"}:
             raise ValueError("Unknown attempt state")
     if any(not (area / p.name.replace(".result.json", ".start.json")).exists() for p in outcomes):
@@ -226,6 +234,9 @@ async def recover(root: Path, basis, fetch, now, sleep, *, repaired_ids=()):
                     result.update(status="review", diagnostic=str(exc)[:300])
                     if isinstance(record, dict):
                         result.update(rejected_record=record, rejected_record_sha256=digest(record))
+                    evidence = getattr(exc, "evidence", None)
+                    if isinstance(evidence, dict):
+                        result.update(rejected_capture=evidence, rejected_capture_sha256=digest(evidence))
                 except Exception as exc:
                     # Unknown errors are not presumed safe for more source calls.
                     result.update(status="global_hold", diagnostic=type(exc).__name__)
@@ -252,3 +263,4 @@ async def recover(root: Path, basis, fetch, now, sleep, *, repaired_ids=()):
         return receipt
     finally:
         lock.rmdir()
+
