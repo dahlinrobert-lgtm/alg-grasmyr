@@ -1,0 +1,76 @@
+name: Build retained national ÄJO candidate (N3)
+
+on:
+  pull_request:
+    paths:
+      - "scripts/build_national_ajo_candidate.py"
+      - "tests/test_national_ajo_candidate.py"
+      - ".github/workflows/build-national-ajo-candidate.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Checkout retained N2-approved input at exact commit
+        uses: actions/checkout@v4
+        with:
+          ref: cabe1e286b581c427f80806a90cedca5f32e85c6
+          path: retained-data
+          sparse-checkout: |
+            /data/national_afo_dashboard.json
+            /data/national_area_catalog/national_area_catalog.csv
+            /data/national_area_catalog/national_area_catalog.json
+            /data/national_afo_snapshots/*/2026-12-30.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Offline regression suite
+        run: |
+          python -m unittest tests.test_national_ajo_candidate tests.test_national_ajo_report_parity tests.test_national_ajo_coverage tests.test_national_ajo_snapshot_diff -v
+          python -m py_compile scripts/build_national_ajo_candidate.py
+      - name: Build candidate and verify deterministic local resume
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          if ! python -m scripts.build_national_ajo_candidate --root retained-data --out out/n3 > out/n3-first.json; then
+            cat out/n3-first.json
+            printf '::error title=N3 HOLD::%s\n' "$(head -c 5000 out/n3-first.json)"
+            exit 1
+          fi
+          python -m scripts.build_national_ajo_candidate --root retained-data --out out/n3 > out/n3-resume.json
+          python - <<'PY2'
+          import json
+          from pathlib import Path
+          a, b = [json.loads(Path(p).read_text()) for p in ("out/n3-first.json", "out/n3-resume.json")]
+          assert a["complete_internal_candidate"] and b["complete_internal_candidate"]
+          assert a["candidate_sha256"] == b["candidate_sha256"]
+          assert b["reused_shard_count"] == 129
+          assert a["validated_ajo_count"] == 3237
+          print("::notice title=N3 review only::" + json.dumps(b, ensure_ascii=False))
+          PY2
+          printf '## N3 internal candidate (not a release)\n\n```json\n' >> "$GITHUB_STEP_SUMMARY"
+          cat out/n3-resume.json >> "$GITHUB_STEP_SUMMARY"
+          printf '```\n' >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload summary receipts only (not row data)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: national-ajo-n3-review
+          path: |
+            out/n3-first.json
+            out/n3-resume.json
+            out/n3/attempts/*.json
+          if-no-files-found: warn
+          retention-days: 30
