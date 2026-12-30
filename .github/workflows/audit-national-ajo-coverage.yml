@@ -1,0 +1,55 @@
+name: Audit national ÄJO coverage from retained snapshots
+
+on:
+  pull_request:
+    paths:
+      - "scripts/audit_national_ajo_coverage.py"
+      - "tests/test_national_ajo_coverage.py"
+      - ".github/workflows/audit-national-ajo-coverage.yml"
+  workflow_dispatch:
+    inputs:
+      snapshot_date:
+        description: Date matching the dashboard in the selected commit
+        required: true
+        default: "2026-12-30"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run existing and new offline regression tests
+        run: |
+          python -m unittest tests.test_national_ajo_snapshot_diff tests.test_national_ajo_coverage -v
+          python -m py_compile scripts/audit_national_ajo_coverage.py
+      - name: Audit retained national snapshot against catalogue
+        shell: bash
+        env:
+          SNAPSHOT_DATE: ${{ inputs.snapshot_date || '2026-12-30' }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python -m scripts.audit_national_ajo_coverage --date "$SNAPSHOT_DATE" --out out/national-ajo-coverage.json | tee out/national-ajo-coverage-summary.json
+          printf '::notice title=Coverage review only::%s\n' "$(cat out/national-ajo-coverage-summary.json)"
+          printf '## Offline coverage audit (not release approval)\n\n```json\n' >> "$GITHUB_STEP_SUMMARY"
+          cat out/national-ajo-coverage-summary.json >> "$GITHUB_STEP_SUMMARY"
+          printf '```\n' >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload diagnostics only
+        uses: actions/upload-artifact@v4
+        with:
+          name: national-ajo-coverage-review
+          path: |
+            out/national-ajo-coverage.json
+            out/national-ajo-coverage-summary.json
+          if-no-files-found: error
+          retention-days: 30
