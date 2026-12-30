@@ -40,9 +40,24 @@ jobs:
         run: |
           set -euo pipefail
           reference=historical-dashboard-reference/data/national_afo_dashboard.json
-          test "$(git hash-object "$reference")" = 6de0d142499169c48b4aa98f464587b3ca3117f2
+          reference_hash="$(git hash-object "$reference")"
+          if [ "$reference_hash" != 6de0d142499169c48b4aa98f464587b3ca3117f2 ]; then
+            printf '::error title=N2 reference mismatch::Unexpected historical dashboard blob %s\n' "$reference_hash"
+            exit 1
+          fi
           mkdir -p out
-          python -m scripts.audit_national_ajo_report_parity --historical-dashboard "$reference" --out out/national-ajo-n2.json | tee out/national-ajo-n2-summary.json
+          if ! python -m scripts.audit_national_ajo_report_parity --historical-dashboard "$reference" --out out/national-ajo-n2.json > out/national-ajo-n2-summary.json 2> "$RUNNER_TEMP/n2-error.txt"; then
+            cat "$RUNNER_TEMP/n2-error.txt"
+            python - "$RUNNER_TEMP/n2-error.txt" <<'PY'
+          import sys
+          from pathlib import Path
+          lines = Path(sys.argv[1]).read_text().splitlines()
+          error = lines[-1] if lines else "No diagnostic"
+          print("::error title=N2 diagnostic HOLD::" + error.replace("%", "%25").replace("\\r", "%0D").replace("\\n", "%0A"))
+          PY
+            exit 1
+          fi
+          cat out/national-ajo-n2-summary.json
           printf '::notice title=N2 review only::%s\n' "$(cat out/national-ajo-n2-summary.json)"
           printf '## N2 retained observations (not release approval)\n\n```json\n' >> "$GITHUB_STEP_SUMMARY"
           cat out/national-ajo-n2-summary.json >> "$GITHUB_STEP_SUMMARY"
