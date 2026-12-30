@@ -219,8 +219,10 @@ async def collect_with_recovery(browser, page, item: dict[str, str], season: str
     ) from last_error
 
 
-async def collect_one(page, item: dict[str, str], season: str, *, recovery_capture=False, clock=None) -> dict[str, Any]:
+async def collect_one(page, item: dict[str, str], season: str, *, recovery_capture=False, clock=None, strict_season=None) -> dict[str, Any]:
     """Legacy report-3 path, with a separate opt-in capture-only review seam."""
+    if strict_season is not None and not recovery_capture:
+        raise ValueError("Strict season is capture-only")
     if recovery_capture:
         from .afo_recovery_checkpoint import GlobalHold, ReviewAreaError, TransientAreaError
         from urllib.parse import urlsplit
@@ -239,8 +241,20 @@ async def collect_one(page, item: dict[str, str], season: str, *, recovery_captu
     elif recovery_capture:
         raise GlobalHold("Current-boundary selector missing")
 
+    async def verify_season_option(selector, key):
+        expected = strict_season[key]
+        options = await selector_options(selector)
+        relevant = [o for o in options if o["label"] == expected["label"] or o["value"] == expected["value"]]
+        if relevant != [{**expected, "disabled": False}]:
+            raise ReviewAreaError("Unexpected/ambiguous season option")
+        return {"label": relevant[0]["label"], "value": relevant[0]["value"]}
+
+    if strict_season is not None:
+        await verify_season_option(selects.nth(3), "from")
     from_value = await select_season(selects.nth(3), season)
     await page.wait_for_timeout(200)
+    if strict_season is not None:
+        await verify_season_option(selects.nth(4), "to")
     to_value = await select_season(selects.nth(4), season)
     if recovery_capture:
         # Distinguish observed selector readback from requested metadata.
@@ -262,6 +276,11 @@ async def collect_one(page, item: dict[str, str], season: str, *, recovery_captu
             or observed != {"county": county_value, "afo": afo_value,
                             "from": from_value, "to": to_value, "current_boundary": True, "report_id": REPORT_ID}):
             raise ReviewAreaError("Selector scope/readback mismatch")
+        if strict_season is not None:
+            strict_observed = {k: await verify_season_option(selects.nth(i), k)
+                               for k,i in (("from",3),("to",4))}
+            if any(observed[k] != option["value"] for k,option in strict_observed.items()):
+                raise ReviewAreaError("Strict season value readback mismatch")
 
     def expected_response(response):
         if "/LoadData/GetData" not in response.url or response.request.method != "POST":
@@ -306,8 +325,11 @@ async def collect_one(page, item: dict[str, str], season: str, *, recovery_captu
       )
     }))""")
     if recovery_capture:
-        return {"payload": api_payload, "tables": tables, "selector_readback": observed,
-                "received_at_utc": received.isoformat()}
+        capture = {"payload": api_payload, "tables": tables, "selector_readback": observed,
+                   "received_at_utc": received.isoformat()}
+        if strict_season is not None:
+            capture["strict_season_readback"] = strict_observed
+        return capture
     parsed = parse_afo_api_data(api_payload.get("Data") or {}, tables)
     return {
         **item,

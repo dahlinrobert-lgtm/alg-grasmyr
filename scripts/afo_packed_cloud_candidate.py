@@ -123,18 +123,23 @@ class PackedJournal:
                 or type(byte_limit) is not int or not 0 < byte_limit <= MAX_BYTES
                 or type(entry_limit) is not int or not 0 < entry_limit <= MAX_ENTRIES):
             raise ValueError("Invalid frozen fixture")
-        # Revalidate the caller's frozen scope and attempt/window bounds.
-        # This fixture contract deliberately does not admit adapter extensions.
-        opened = datetime.fromisoformat(basis["opened_utc"])
-        deadline = datetime.fromisoformat(basis["deadline_utc"])
-        seconds = (deadline-opened).total_seconds()
-        minutes = int(seconds/60)
-        if (seconds != minutes*60 or not 1 <= minutes <= 90
-                or type(basis["max_attempts"]) is not int
-                or basis != freeze(cid,basis["snapshot_date"],basis["hunting_season"],
-                    list(basis["candidates"].values()),basis["catalogue_sha256"],opened,
-                    max_attempts=basis["max_attempts"],window_minutes=minutes)):
-            raise ValueError("Invalid frozen scope")
+        # Exact opt-in synthetic schema; all other bases keep the old gate.
+        if basis.get("adapter_schema") == "afo_report3_strict_fixture_v1":
+            from .afo_report3_strict import validate_basis
+            validate_basis(basis)
+        else:
+            # Revalidate the caller's frozen scope and attempt/window bounds.
+            # This fixture contract deliberately does not admit adapter extensions.
+            opened = datetime.fromisoformat(basis["opened_utc"])
+            deadline = datetime.fromisoformat(basis["deadline_utc"])
+            seconds = (deadline-opened).total_seconds()
+            minutes = int(seconds/60)
+            if (seconds != minutes*60 or not 1 <= minutes <= 90
+                    or type(basis["max_attempts"]) is not int
+                    or basis != freeze(cid,basis["snapshot_date"],basis["hunting_season"],
+                        list(basis["candidates"].values()),basis["catalogue_sha256"],opened,
+                        max_attempts=basis["max_attempts"],window_minutes=minutes)):
+                raise ValueError("Invalid frozen scope")
         self.basis_hash = digest(basis)
         self.byte_limit, self.entry_limit = byte_limit, entry_limit
         self.rows, self.paths = {}, set()

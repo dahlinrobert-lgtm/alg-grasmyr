@@ -1,0 +1,28 @@
+name: Rehearse strict packed report-3 adapter N4c.2a
+on:
+  pull_request:
+    paths:
+      - "scripts/afo_report3_strict.py"
+      - "scripts/afo_recovery_adapter.py"
+      - "scripts/afo_recovery_checkpoint.py"
+      - "scripts/afo_packed_cloud_candidate.py"
+      - "scripts/afo_packed_sdk_objects.py"
+      - "scripts/snapshot_national_afo.py"
+      - "tests/test_afo_report3_strict.py"
+      - ".github/workflows/test-afo-report3-strict.yml"
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install "playwright==1.56.0"
+      - run: python -m unittest tests.test_afo_report3_strict -v
+      - run: python -m py_compile scripts/afo_report3_strict.py scripts/afo_recovery_checkpoint.py scripts/afo_packed_cloud_candidate.py scripts/snapshot_national_afo.py
