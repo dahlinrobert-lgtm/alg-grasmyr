@@ -1,0 +1,73 @@
+name: Rehearse report-3 recovery adapter (N4a.2)
+on:
+  pull_request:
+    paths:
+      - "scripts/afo_recovery_adapter.py"
+      - "scripts/afo_recovery_checkpoint.py"
+      - "scripts/snapshot_national_afo.py"
+      - "tests/test_afo_recovery_adapter.py"
+      - ".github/workflows/test-afo-recovery-adapter.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  adapter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 5a9d825a4a95e4b3e0cff0a7242ed64b42ef6690
+          path: retained-data
+          sparse-checkout: |
+            /data/national_afo_dashboard.json
+            /data/national_area_catalog/national_area_catalog.csv
+            /data/national_area_catalog/national_area_catalog.json
+            /data/national_afo_snapshots/*/2026-12-30.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install existing Playwright Python dependency only
+        run: python -m pip install playwright
+      - name: Offline adapter and regression tests (no Chromium)
+        run: |
+          python -m unittest tests.test_afo_recovery_adapter tests.test_afo_recovery_checkpoint tests.test_national_afo_snapshot -v
+          python -m py_compile scripts/afo_recovery_adapter.py scripts/afo_recovery_checkpoint.py scripts/snapshot_national_afo.py
+      - name: Verify retained title and membership format (not live capture)
+        run: |
+          python - <<'PY2'
+          from datetime import datetime, timezone
+          import json
+          from pathlib import Path
+          from scripts.afo_recovery_adapter import catalogue_basis, report_title_matches
+          from scripts.afo_recovery_checkpoint import validate_record
+          data = Path("retained-data/data")
+          dashboard = json.loads((data / "national_afo_dashboard.json").read_text())
+          assert dashboard["snapshot_date"] == "2026-12-30"
+          ids = {x["afo_id"] for x in dashboard["areas"]}
+          basis = catalogue_basis(data/"national_area_catalog/national_area_catalog.csv",
+              data/"national_area_catalog/national_area_catalog.json", ids, "retained-review",
+              datetime(2026,12,30,12,tzinfo=timezone.utc))
+          paths = {p.parent.name: p for p in (data/"national_afo_snapshots").glob("*/2026-12-30.json")}
+          assert set(paths) == ids and len(ids) == 129
+          errors = []
+          rows = 0
+          for afo_id, item in basis["candidates"].items():
+              r = json.loads(paths[afo_id].read_text())
+              try:
+                  assert report_title_matches(item, r["report_name_from_api"]), "title mismatch"
+                  validate_record(item, r, basis)
+                  rows += r["source_row_count"]
+              except Exception as exc:
+                  errors.append([afo_id, type(exc).__name__, str(exc)[:100]])
+          print("::notice title=N4a.2 retained review::" + json.dumps({"valid_afo": len(ids)-len(errors),
+              "valid_ajo": rows, "errors": errors[:10], "error_count": len(errors),
+              "portal_requests": 0, "activation_allowed": False},ensure_ascii=False))
+          assert not errors and rows == 3237
+          PY2
