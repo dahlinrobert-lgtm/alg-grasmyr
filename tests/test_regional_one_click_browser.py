@@ -26,6 +26,7 @@ def form(c,fault):
     const fault={json.dumps(fault)}, table={json.dumps(table)}, endpoint={json.dumps(FIXTURE_ENDPOINT)};
     document.querySelector('input[type=button]').addEventListener('click',async()=>{{
       const response=await fetch(endpoint,{{method:'POST',body:'synthetic'}});
+      await response.json();
       if(fault==='double') await fetch(endpoint,{{method:'POST',body:'synthetic'}});
       if(fault==='drift') document.querySelectorAll('select')[5].innerHTML='<option value="wrong">wrong</option>';
       if(fault!=='empty' && response.ok) document.getElementById('result').innerHTML=table;

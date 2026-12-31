@@ -5,6 +5,7 @@ fixture uses an invented origin. The production portal adapter is NOT armed.
 """
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
 import tempfile
@@ -58,12 +59,14 @@ async def capture_one_fixture(page, candidate, clock, *, timeout_ms=3000):
                "unavailable or ambiguous statistics button")
     requests=[]
     finished=[]
+    finished_event=asyncio.Event()
     def on_request(req):
         if req.url==FIXTURE_ENDPOINT:
             requests.append(req)
     def on_finished(req):
         if req.url==FIXTURE_ENDPOINT:
             finished.append(req)
+            finished_event.set()
     page.on("request",on_request)
     page.on("requestfinished",on_finished)
     try:
@@ -82,6 +85,7 @@ async def capture_one_fixture(page, candidate, clock, *, timeout_ms=3000):
             })""",timeout=timeout_ms)
         after=await capture_visible_state(page)
         r5.require(page.url==FIXTURE_URL and exact_selection(after,candidate), "post-click selector mismatch")
+        await asyncio.wait_for(finished_event.wait(), timeout=timeout_ms/1000)
         r5.require(len(requests)==1 and requests[0]==response.request
                    and len(finished)==1 and finished[0]==response.request,
                    "ambiguous or unfinished report request")
