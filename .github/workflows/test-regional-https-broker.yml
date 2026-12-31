@@ -1,0 +1,30 @@
+name: Rehearse regional isolated HTTPS broker R5b.3c
+on:
+  pull_request:
+    paths:
+      - "scripts/regional_https_broker_r5b.py"
+      - "tests/test_regional_https_broker.py"
+      - "tests/regional_https_broker_harness.py"
+      - ".github/workflows/test-regional-https-broker.yml"
+      - "docs/REGIONAL_HTTPS_BROKER_R5B_2026-12-31.md"
+permissions:
+  contents: read
+jobs:
+  synthetic-https:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install "playwright==1.56.0"
+      - run: python -m playwright install chromium
+      - name: Pure regression tests
+        run: |
+          python -m unittest tests.test_regional_https_broker tests.test_regional_transport_boundary tests.test_algdata_source_budget tests.test_regional_metered_ui -v
+          python -m py_compile scripts/regional_https_broker_r5b.py tests/regional_https_broker_harness.py
+      - name: HTTPS witness and browser in distinct network namespaces
+        run: python -m tests.regional_https_broker_harness --hosted-fixture
