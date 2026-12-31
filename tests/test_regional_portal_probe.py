@@ -91,7 +91,8 @@ class RetainedBrowserTests(unittest.IsolatedAsyncioTestCase):
         report=[r for r in req if m.exact_report_url(r["url"])][0]
         doc=[r for r in req if r["resource_type"]=="document"][0]
         self.assertEqual(doc["url"],m.URL)
-        html_data=form(c,fault).replace('value="c"',f'value="{html.escape(c["county_portal_value"],quote=True)}"').replace('value="a"',f'value="{html.escape(c["afo_portal_value"],quote=True)}"').replace(FIXTURE_ENDPOINT,report["url"])
+        fixture_candidate=dict(c,area_display_id=c["area_label_raw"].split(" - ")[0])
+        html_data=form(fixture_candidate,fault).replace('value="c"',f'value="{html.escape(c["county_portal_value"],quote=True)}"').replace('value="a"',f'value="{html.escape(c["afo_portal_value"],quote=True)}"').replace(FIXTURE_ENDPOINT,report["url"])
         if fault=="wrong":html_data=html_data.replace(f'value="{m.AREA}"', 'value="wrong"')
         # XHR/fetch resource type must match retained metadata, not be widened.
         if report["resource_type"]=="xhr":

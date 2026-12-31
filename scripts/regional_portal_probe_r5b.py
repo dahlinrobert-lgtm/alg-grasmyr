@@ -242,7 +242,7 @@ async def capture_ui(page,candidate,arm,clock,*,timeout_ms=5000):
           "report_attempts":[{"attempt":1,"response_status":res.status,"rendered_rows":True}],
           "before_stats":before,"after_stats":after})
         result=assess(candidate,observed[:10],raw,csv,exit_code=0,reserved_clicks=1)
-        r5.require(result["status"]=="DATA_ROWS","CSV parity hold")
+        r5.require(result["status"]=="DATA_ROWS","CSV parity hold: "+result["reason"])
         return raw,csv
     finally:
         page.remove_listener("request",req);page.remove_listener("requestfinished",fin)
