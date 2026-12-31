@@ -1,0 +1,40 @@
+name: Rehearse regional metered transport boundary offline
+on:
+  pull_request:
+    paths:
+      - "scripts/regional_transport_boundary_r5b.py"
+      - "tests/test_regional_transport_boundary.py"
+      - ".github/workflows/test-regional-transport-boundary.yml"
+      - "docs/REGIONAL_TRANSPORT_BOUNDARY_R5B_2026-12-31.md"
+permissions:
+  contents: read
+jobs:
+  loopback-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/r5-chromium
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install "playwright==1.56.0"
+      - run: python -m playwright install chromium
+      - name: Run pure regressions
+        run: |
+          python -m unittest tests.test_regional_transport_boundary tests.test_algdata_source_budget tests.test_regional_metered_ui -v
+          python -m py_compile scripts/regional_transport_boundary_r5b.py
+      - name: Independent actual loopback HTTP witness in isolated network namespace
+        run: |
+          set -euo pipefail
+          sudo unshare --net -- bash -c '
+            set -euo pipefail
+            ip link set lo up
+            ip -brief link
+            test "$(ip -o link show | wc -l)" -eq 1
+            test -z "$(ip route show)"
+            exec runuser -u "$1" -- env -i HOME="$2" PATH="$3" PLAYWRIGHT_BROWSERS_PATH="$4" REGIONAL_R5_TRANSPORT_TEST=1 "$5" -m unittest tests.test_regional_transport_boundary -v
+          ' _ "$(id -un)" "$HOME" "$PATH" "$PLAYWRIGHT_BROWSERS_PATH" "$(command -v python)"
