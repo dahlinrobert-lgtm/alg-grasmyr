@@ -73,3 +73,60 @@ to merge an identity or assign an `area_id`. The daily workflow remains
 fail-closed until every selected candidate resolves to an approved registry
 identity. A committed catalogue is a reproducible fixture, not a substitute
 for the next fresh live selector crawl.
+
+
+## Run 3 result (2026-12-11) – exact daily pilot sample resolves 30/30
+
+Manual diagnostic run [#3](https://github.com/dahlinrobert-lgtm/alg-grasmyr/actions/runs/48758010470)
+completed successfully on main commit `949a15e99ccf63f8507b3438b6058a2f1255d090`.
+All diagnostic regression tests, the six-county live selector crawl, the
+identity audit and artifact upload passed. Artifact
+[16507483477](https://github.com/dahlinrobert-lgtm/alg-grasmyr/actions/runs/48758010470/artifacts/16507483477)
+contains the CSV, catalogue JSON and diagnostic JSON.
+
+The fresh catalogue again contained 3,714 observations: 1,857 unique portal
+IDs, with 1,857 current and 1,857 historical observations. The requested
+portal ID `719375` had zero observations and remains listed in
+`missing_requested_portal_ids`.
+
+Crucially, the diagnostic invoked the production selector function
+`scripts.run_geographic_pilot.select_candidates` for the exact bounded
+daily sample (the six configured counties, current boundary mode, minimum
+end-season year 2026, five areas per county). It selected 30 candidates:
+- 30/30 resolved as `exact_registry_match`, including successful
+  `resolve_candidate_identity` validation.
+- 0 candidates require identity review.
+- No counties were missing and no portal-ID collisions were reported.
+- Registry schema v2 contains 30 areas.
+- Identity allocations, registry writes, statistics downloads and snapshot
+  writes were all zero.
+
+The run #2 and run #3 catalogue CSVs contain the same 3,714 core observation
+rows (county, AFO, boundary mode, seasons, portal ID, official display ID,
+area name and raw label). This confirms that the two manual crawls agree on
+the observed six-county selector catalogue.
+
+### Correction to the preliminary five-area sample estimate
+
+A preliminary local reconstruction had reported five selected areas without
+exact registry portal-ID matches. That reconstruction did not call the
+production `select_candidates` function and is superseded by run #3. The
+five portal IDs (`719294`, `718472`, `717749`, `724528`, `772020`)
+are present in the fresh catalogue but are not part of the actual 30-candidate
+sample selected by the production function. They must not be treated as five
+missing identities in the current daily sample or allocated on that basis.
+
+### Remaining production gate: portal ID 719375 and daily run #44
+
+Run #3 confirms that the current exact 30-area sample is fully represented in
+the registry. It does not explain why daily run
+[#44](https://github.com/dahlinrobert-lgtm/alg-grasmyr/actions/runs/48694237510)
+previously encountered portal ID `719375` and reported 1,860 unique IDs,
+whereas runs #2 and #3 each observed 1,857. Run #44 did not retain its
+selector catalogue, so its three additional IDs cannot be reconstructed.
+
+Keep the unknown-ID gate fail-closed. Do not allocate an identity for
+`719375` or change the registry based on its absence from these two crawls.
+The daily workflow now retains the exact selector catalogue in future run
+artifacts; if the discrepancy recurs, compare that artifact before any
+identity or history change.
