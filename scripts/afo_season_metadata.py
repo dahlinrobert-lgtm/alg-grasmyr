@@ -12,6 +12,7 @@ import time
 from datetime import timedelta
 from enum import Enum
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
 from pathlib import Path
 from urllib.request import Request, ProxyHandler, build_opener
 
@@ -20,7 +21,7 @@ from .afo_national_roster_preflight import (
 )
 
 ROOT = "https://algdata-apps.lansstyrelsen.se/algdata-apps-stat/"
-CONFIRM = "N4C-REPORT3-SEASON-STATIC-BUDGET-ONCE"
+CONFIRM = "N4C-REPORT3-SEASON-OBSERVATION-ONCE"
 ROSTER = Path("docs/evidence/n4c-roster-52847969579.json")
 WITNESS_RESPONSE_SHA256 = "aede0e22cc11ada7f96cb16a5fabc9b956cc5784eb302565814c3034b8ee6804"
 WITNESS_OBSERVED_UTC = "2026-12-30T21:56:07.053115+00:00"
@@ -94,7 +95,77 @@ def hold_receipt(budget, exc):
             "option_counts":dict(budget.option_counts),
             "route_failure_resource_counts":dict(budget.route_failure_resource_counts),
             "selector_readback_complete":budget.selector_readback_complete,
+            "blocked_request_classes":dict(budget.blocked_request_classes),
             "national_collection_authorized":False}
+
+
+def blocked_class(method, url, resource, stage):
+    """Finite diagnostic categories only. No path, host, query, body or headers."""
+    method=method if method in {"GET","POST","HEAD","OPTIONS"} else "OTHER_METHOD"
+    resource=resource if resource in {"document","script","stylesheet","xhr","fetch","image","font","media","websocket"} else "other"
+    stages={"BROWSER_LAUNCH","CONTEXT_SETUP","NAVIGATION","SELECTOR_STRUCTURE","REPORT_OPTIONS",
+            "SELECT_REPORT","FROM_OPTIONS","SELECT_FROM","TO_OPTIONS","SELECT_TO","READBACK","TRANSPORT_CHECK"}
+    phase=stage if stage in stages else "OTHER_STAGE"
+    category="OTHER_ORIGIN"
+    query="NO_QUERY"
+    try:
+        parts=urlsplit(url)
+        root=urlsplit(ROOT)
+        query="QUERY" if parts.query else "NO_QUERY"
+        if (parts.scheme,parts.netloc)==(root.scheme,root.netloc):
+            category="SAME_ORIGIN_OUTSIDE_ROOT"
+            if parts.path.startswith(root.path):
+                suffix=parts.path[len(root.path):].lower()
+                if not suffix:
+                    category="ROOT"
+                elif suffix=="loaddata/getdata":
+                    category="REPORT_ENDPOINT"
+                elif suffix.startswith("loaddata/"):
+                    category="LOADDATA_FAMILY"
+                elif suffix.startswith("home/"):
+                    category="HOME_FAMILY"
+                elif suffix.endswith((".js",".css")):
+                    category="STATIC_FAMILY"
+                else:
+                    category="OTHER_UNDER_ROOT"
+    except (ValueError,TypeError):
+        category="UNPARSEABLE"
+    return ":".join((phase,method,resource,category,query))
+
+
+def partial_observation(budget, exc, roster, roster_receipt, at, env):
+    """Literal public year choices, not transport or collection qualification.
+
+    On HOLD only emit safe year-shaped values after full exact readback and
+    exclusively scope-denied requests (no unhandled transport failures). All
+    denials remain denied. A blocked known report endpoint suppresses evidence.
+    """
+    if (not isinstance(exc,ProbeHold) or exc.reason is not Reason.TRANSPORT_HOLD
+            or budget.stage!="TRANSPORT_CHECK" or not budget.selector_readback_complete
+            or budget.route_failure_counts!={"REQUEST_SCOPE":budget.denied}
+            or budget.denied<=0 or sum(budget.blocked_request_classes.values())!=budget.denied
+            or any(":REPORT_ENDPOINT:" in key for key in budget.blocked_request_classes)
+            or not budget.root_seen or budget.gets>MAX_GETS or budget.bytes>MAX_BYTES
+            or budget.clock()>=budget.deadline
+            or not utc(WITNESS_OBSERVED_UTC)<=at<=utc(WITNESS_OBSERVED_UTC)+timedelta(hours=24)):
+        return None
+    choices=budget.selector_choices
+    if not isinstance(choices,dict) or set(choices)!={"from","to"}:
+        return None
+    for option in choices.values():
+        if (not isinstance(option,dict) or set(option)!={"label","value"}
+                or option["label"]!=SEASON or not isinstance(option["value"],str)
+                or not re.fullmatch(r"[0-9]{1,10}(?:[/_-][0-9]{1,10})?",option["value"])):
+            return None
+    sha=env.get("GITHUB_SHA","")
+    run=env.get("GITHUB_RUN_ID","")
+    if (not re.fullmatch(r"[a-f0-9]{40}",sha) or not re.fullmatch(r"[0-9]{1,20}",run)
+            or not re.fullmatch(r"[a-f0-9]{64}",roster) or not re.fullmatch(r"[a-f0-9]{64}",roster_receipt)):
+        return None
+    return {"status":"OBSERVED_SELECTOR_ONLY","report_id":"3","season":SEASON,
+            "choices":choices,"roster_sha256":roster,"roster_receipt_sha256":roster_receipt,
+            "observed_utc":at.isoformat(),"head_sha":sha,"run_id":run,
+            "transport_qualified":False,"national_collection_authorized":False}
 
 
 def qualify_witness(raw, meta, receipt, at):
@@ -158,6 +229,8 @@ class Budget:
         self.option_counts={}
         self.route_failure_resource_counts={}
         self.selector_readback_complete=False
+        self.selector_choices=None
+        self.blocked_request_classes={}
 
     def record_route_failure(self, reason, resource=None):
         key=reason.value
@@ -171,6 +244,8 @@ class Budget:
                 or self.gets >= MAX_GETS or self.bytes >= MAX_BYTES
                 or self.clock() >= self.deadline):
             self.denied += 1
+            key=blocked_class(method,url,resource,self.stage)
+            self.blocked_request_classes[key]=self.blocked_request_classes.get(key,0)+1
             raise ProbeHold(Reason.REQUEST_SCOPE)
         if url == ROOT:
             self.root_seen=True
@@ -321,14 +396,16 @@ def observe(budget, *, executable_path=None):
                     or exact_season(options(selects.nth(4)))!=second):
                 raise ProbeHold(Reason.READBACK_MISMATCH)
             budget.selector_readback_complete=True
+            budget.selector_choices={"from":first,"to":second}
             budget.stage="TRANSPORT_CHECK"
-            if budget.route_failure_counts or budget.denied:
-                raise ProbeHold(Reason.TRANSPORT_HOLD)
-            if budget.clock()>=budget.deadline:
-                raise ProbeHold(Reason.DEADLINE)
-            return {"from":first,"to":second}
         finally:
             browser.close()
+    # Check after browser teardown, including any late intercepted requests.
+    if budget.clock()>=budget.deadline:
+        raise ProbeHold(Reason.DEADLINE)
+    if budget.route_failure_counts or budget.denied:
+        raise ProbeHold(Reason.TRANSPORT_HOLD)
+    return budget.selector_choices
 
 
 def main():
@@ -345,7 +422,11 @@ def main():
                           "body_bytes":budget.bytes,"passive_blocked":budget.passive_blocked,"report_submissions":0,
                           "national_collection_authorized":False}))
     except Exception as exc:
-        print(json.dumps(hold_receipt(budget,exc)))
+        out=hold_receipt(budget,exc)
+        partial=partial_observation(budget,exc,roster,digest(raw),now_utc(),os.environ)
+        if partial is not None:
+            out["selector_observation"]=partial
+        print(json.dumps(out))
         raise SystemExit(1)
 
 

@@ -23,6 +23,8 @@ class FixtureBudget(s.Budget):
         script='<script>fetch("LoadData/GetData",{method:"POST"}).catch(()=>{})</script>' if self.attack else ""
         first='<select></select>' if self.scenario=="from_missing" else season
         second='<select><option value="2026" disabled>2026/2027</option></select>' if self.scenario=="to_disabled" else season
+        if self.scenario=="lookup_denied":
+            script='<script>fetch("Home/Fixture?private=1").catch(()=>{})</script>'
         if self.scenario=="asset_failure":
             script='<script src="fixture.js"></script>'
         if self.scenario=="report_missing":
@@ -91,6 +93,22 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(b.bytes,len(doc)+len(js))
         self.assertEqual(b.gets,2)
         self.assertEqual(b.route_failure_counts,{})
+    def test_browser_lookup_denied_observation(self):
+        b=FixtureBudget(scenario="lookup_denied")
+        with patch.object(s,"build_opener",side_effect=AssertionError("network not allowed")):
+            with self.assertRaises(s.ProbeHold) as cm:
+                s.observe(b,executable_path=os.environ.get("TEST_CHROMIUM_EXECUTABLE") or None)
+        self.assertEqual(cm.exception.reason,s.Reason.TRANSPORT_HOLD)
+        self.assertEqual(b.gets,1)
+        self.assertEqual(b.denied,1)
+        self.assertEqual(sum(b.blocked_request_classes.values()),1)
+        self.assertTrue(any(":GET:fetch:HOME_FAMILY:QUERY" in key for key in b.blocked_request_classes))
+        out=s.partial_observation(b,cm.exception,"b"*64,"c"*64,
+                                  s.utc(s.WITNESS_OBSERVED_UTC),{"GITHUB_SHA":"a"*40,"GITHUB_RUN_ID":"123"})
+        self.assertEqual(out["status"],"OBSERVED_SELECTOR_ONLY")
+        self.assertFalse(out["transport_qualified"])
+        self.assertFalse(out["national_collection_authorized"])
+        self.assertEqual(out["choices"]["from"]["value"],"2026")
     def assert_hold(self,scenario,reason,stage):
         b=FixtureBudget(scenario=scenario)
         with patch.object(s,"build_opener",side_effect=AssertionError("network not allowed")):

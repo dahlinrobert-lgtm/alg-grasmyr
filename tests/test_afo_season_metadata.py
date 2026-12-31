@@ -201,6 +201,58 @@ class TestSeason(unittest.TestCase):
             self.fetch_fixture(b,url,"script",response)
         self.assertEqual(cm.exception.reason,s.Reason.INCOMPLETE_BODY)
 
+    def test_blocked_class_no_raw_metadata(self):
+        for method,url,resource,want in [
+            ("GET",s.ROOT+"Home/PrivatePath?secret=x","xhr","NAVIGATION:GET:xhr:HOME_FAMILY:QUERY"),
+            ("POST",s.ROOT+"LoadData/GetData","fetch","NAVIGATION:POST:fetch:REPORT_ENDPOINT:NO_QUERY"),
+            ("GET","https://private.example/a?secret=x","fetch","NAVIGATION:GET:fetch:OTHER_ORIGIN:QUERY"),
+            ("GET",s.ROOT+"secret.js?v=token","script","NAVIGATION:GET:script:STATIC_FAMILY:QUERY")]:
+            code=s.blocked_class(method,url,resource,"NAVIGATION")
+            self.assertEqual(code,want)
+            for raw in ("PrivatePath","secret","private.example","token"):
+                self.assertNotIn(raw,code)
+
+    def test_partial_selector_observation_keeps_transport_hold(self):
+        b=s.Budget()
+        b.reserve("GET",s.ROOT,"document")
+        b.stage="SELECT_REPORT"
+        with patch.object(s,"build_opener",side_effect=AssertionError("network")):
+            with self.assertRaises(s.ProbeHold) as cm:
+                b.fetch("GET",s.ROOT+"Home/fixture","xhr")
+        b.record_route_failure(cm.exception.reason,"xhr")
+        b.stage="TRANSPORT_CHECK"
+        b.selector_readback_complete=True
+        b.selector_choices={"from":{"label":s.SEASON,"value":"2026"},"to":{"label":s.SEASON,"value":"2026"}}
+        hold=s.ProbeHold(s.Reason.TRANSPORT_HOLD)
+        env={"GITHUB_SHA":"a"*40,"GITHUB_RUN_ID":"123"}
+        out=s.partial_observation(b,hold,"b"*64,"c"*64,self.at,env)
+        self.assertEqual(out["status"],"OBSERVED_SELECTOR_ONLY")
+        self.assertEqual(out["choices"],b.selector_choices)
+        self.assertFalse(out["transport_qualified"])
+        self.assertFalse(out["national_collection_authorized"])
+        self.assertEqual(s.hold_receipt(b,hold)["status"],"HOLD")
+        self.assertNotIn("choices",s.hold_receipt(b,hold))
+        for value in ("private-token","2026 abc",""):
+            b.selector_choices["from"]["value"]=value
+            self.assertIsNone(s.partial_observation(b,hold,"b"*64,"c"*64,self.at,env))
+        b.selector_choices["from"]["value"]="2026"
+        self.assertIsNone(s.partial_observation(b,hold,"b"*64,"c"*64,self.at+timedelta(days=2),env))
+        self.assertIsNone(s.partial_observation(b,hold,"b"*64,"c"*64,self.at,{}))
+        b.record_route_failure(s.Reason.DECLARED_BODY_CAP,"script")
+        self.assertIsNone(s.partial_observation(b,hold,"b"*64,"c"*64,self.at,env))
+
+    def test_blocked_report_never_emits_partial(self):
+        b=s.Budget()
+        b.reserve("GET",s.ROOT,"document")
+        b.stage="SELECT_REPORT"
+        with self.assertRaises(s.ProbeHold):
+            b.reserve("POST",s.ROOT+"LoadData/GetData","fetch")
+        b.record_route_failure(s.Reason.REQUEST_SCOPE,"fetch")
+        b.stage="TRANSPORT_CHECK"
+        b.selector_readback_complete=True
+        b.selector_choices={"from":{"label":s.SEASON,"value":"2026"},"to":{"label":s.SEASON,"value":"2026"}}
+        self.assertIsNone(s.partial_observation(b,s.ProbeHold(s.Reason.TRANSPORT_HOLD),"b"*64,"c"*64,self.at,{"GITHUB_SHA":"a"*40,"GITHUB_RUN_ID":"123"}))
+
     def test_owner(self):
         e={"GITHUB_REPOSITORY":"dahlinrobert-lgtm/alg-grasmyr","GITHUB_REF":"refs/heads/main",
            "GITHUB_EVENT_NAME":"workflow_dispatch","GITHUB_ACTOR":"dahlinrobert-lgtm",
@@ -208,7 +260,7 @@ class TestSeason(unittest.TestCase):
            "N4C_SEASON_CONFIRMATION":s.CONFIRM,"GITHUB_SHA":"a"*40,"N4C_SEASON_APPROVED_SHA":"a"*40}
         s.owner(e)
         with self.assertRaises(ValueError):
-            s.owner({**e,"N4C_SEASON_CONFIRMATION":"N4C-REPORT3-SEASON-METADATA-ONCE"})
+            s.owner({**e,"N4C_SEASON_CONFIRMATION":"N4C-REPORT3-SEASON-STATIC-BUDGET-ONCE"})
         for k in e:
             with self.assertRaises(ValueError): s.owner({**e,k:"wrong"})
     def test_denial_precedes_network(self):
