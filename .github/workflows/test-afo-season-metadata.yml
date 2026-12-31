@@ -5,6 +5,10 @@ on:
       - 'scripts/afo_season_metadata.py'
       - 'scripts/afo_home_endpoint_diagnostic.py'
       - 'scripts/afo_home_action_metadata.py'
+      - 'scripts/afo_home_request_shape.py'
+      - 'tests/test_afo_home_request_shape.py'
+      - 'docs/evidence/n4c-home-actions-52961951395.json'
+      - '.github/workflows/afo-home-request-shape-probe.yml'
       - 'tests/test_afo_home_action_metadata.py'
       - 'docs/evidence/n4c-home-names-52943500950.json'
       - '.github/workflows/afo-home-action-metadata-probe.yml'
@@ -23,6 +27,10 @@ on:
       - 'scripts/afo_season_metadata.py'
       - 'scripts/afo_home_endpoint_diagnostic.py'
       - 'scripts/afo_home_action_metadata.py'
+      - 'scripts/afo_home_request_shape.py'
+      - 'tests/test_afo_home_request_shape.py'
+      - 'docs/evidence/n4c-home-actions-52961951395.json'
+      - '.github/workflows/afo-home-request-shape-probe.yml'
       - 'tests/test_afo_home_action_metadata.py'
       - 'docs/evidence/n4c-home-names-52943500950.json'
       - '.github/workflows/afo-home-action-metadata-probe.yml'
@@ -53,3 +61,4 @@ jobs:
       - run: N4C_BROWSER_FIXTURE=1 python3 -m unittest discover -s tests -p 'test_afo_season_browser.py' -v
       - run: N4C_BROWSER_FIXTURE=1 python3 -m unittest discover -s tests -p 'test_afo_home_endpoint_diagnostic.py' -v
       - run: N4C_BROWSER_FIXTURE=1 python3 -m unittest discover -s tests -p 'test_afo_home_action_metadata.py' -v
+      - run: N4C_BROWSER_FIXTURE=1 python3 -m unittest discover -s tests -p 'test_afo_home_request_shape.py' -v

@@ -334,7 +334,7 @@ def report_option(options):
     return o["value"]
 
 
-def observe(budget, *, executable_path=None):
+def observe(budget, *, executable_path=None, on_denied_request=None):
     from playwright.sync_api import sync_playwright
     def route_handler(route):
         req=route.request
@@ -348,6 +348,14 @@ def observe(budget, *, executable_path=None):
         except Exception as exc:
             budget.record_route_failure(route_reason(exc),req.resource_type)
             route.abort()
+            # Optional observer runs only after a scope-denied route is aborted.
+            # It has no route object or authority to fulfill/continue requests.
+            if (on_denied_request is not None and isinstance(exc,ProbeHold)
+                    and exc.reason is Reason.REQUEST_SCOPE):
+                try:
+                    on_denied_request(req,budget.stage)
+                except Exception:
+                    budget.record_route_failure(Reason.ROUTE_OTHER,req.resource_type)
     def options(locator):
         return locator.locator("option").evaluate_all(
             "(els)=>els.map(o=>({label:(o.text||'').trim(),value:o.value,disabled:o.matches(':disabled')}))")
