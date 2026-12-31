@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "scripts/snapshot_national_afo.py"
+      - "scripts/publish_national_afo.py"
+      - "tests/test_publish_national_afo.py"
       - "tests/test_national_afo_snapshot.py"
       - "scripts/compare_national_ajo_snapshots.py"
       - "tests/test_national_ajo_snapshot_diff.py"
@@ -25,5 +27,5 @@ jobs:
         run: python -m pip install --disable-pip-version-check "playwright==1.56.0"
       - name: Run tests and compile
         run: |
-          python -m unittest tests.test_national_afo_snapshot tests.test_national_ajo_snapshot_diff -v
-          python -m py_compile scripts/snapshot_national_afo.py scripts/compare_national_ajo_snapshots.py
+          python -m unittest tests.test_national_afo_snapshot tests.test_national_ajo_snapshot_diff tests.test_publish_national_afo -v
+          python -m py_compile scripts/snapshot_national_afo.py scripts/compare_national_ajo_snapshots.py scripts/publish_national_afo.py
