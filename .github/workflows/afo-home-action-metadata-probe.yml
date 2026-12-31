@@ -1,0 +1,35 @@
+name: N4c report-3 denied action metadata one-shot (owner approval required)
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: "After separate owner GO: N4C-REPORT3-DENIED-ACTION-METADATA-ONCE"
+        required: true
+        type: string
+      approved_sha:
+        description: "Exact approved 40-character main commit SHA"
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: afo-season-metadata-n4c
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == '1' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && inputs.confirmation == 'N4C-REPORT3-DENIED-ACTION-METADATA-ONCE' && inputs.approved_sha == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      N4C_SEASON_CONFIRMATION: ${{ inputs.confirmation }}
+      N4C_SEASON_APPROVED_SHA: ${{ inputs.approved_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -p 'test_afo_home_action_metadata.py' -v
+      - run: python3 -c 'from scripts.afo_home_action_metadata import *; precheck(os.environ, s.now_utc())'
+      - run: python3 -m pip install 'playwright==1.56.0'
+      - run: python3 -m playwright install chromium
+      - run: timeout --signal=TERM --kill-after=3s 75s python3 -m scripts.afo_home_action_metadata
