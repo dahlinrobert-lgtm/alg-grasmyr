@@ -12,8 +12,6 @@ jobs:
   loopback-only:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    env:
-      PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/r5-chromium
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,4 +35,4 @@ jobs:
             test "$(ip -o link show | wc -l)" -eq 1
             test -z "$(ip route show)"
             exec runuser -u "$1" -- env -i HOME="$2" PATH="$3" PLAYWRIGHT_BROWSERS_PATH="$4" REGIONAL_R5_TRANSPORT_TEST=1 "$5" -m unittest tests.test_regional_transport_boundary -v
-          ' _ "$(id -un)" "$HOME" "$PATH" "$PLAYWRIGHT_BROWSERS_PATH" "$(command -v python)"
+          ' _ "$(id -un)" "$HOME" "$PATH" "$HOME/.cache/ms-playwright" "$(command -v python)"
