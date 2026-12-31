@@ -1,0 +1,187 @@
+name: Recover saved Dec 31 national ÄFO batch (owner approval required)
+on:
+  pull_request:
+    paths:
+      - "scripts/recover_national_afo_artifact.py"
+      - "tests/test_recover_national_afo_artifact.py"
+      - ".github/workflows/recover-national-afo-dec31.yml"
+  workflow_dispatch:
+    inputs:
+      approved_sha:
+        description: "Exact current main commit"
+        required: true
+      confirmation:
+        description: "RECOVER-AFO-2026-12-31-REVIEW-ONLY"
+        required: true
+      publish_review_branch:
+        description: "Also create a review branch/PR (never merge)"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: recover-national-afo-dec31
+  cancel-in-progress: false
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install "playwright==1.56.0"
+      - run: python -m unittest discover -s tests -p test_recover_national_afo_artifact.py -v
+      - run: python -m py_compile scripts/recover_national_afo_artifact.py
+  recover:
+    if: github.event_name == 'workflow_dispatch'
+    needs: offline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      receipt_sha: ${{ steps.candidate.outputs.receipt_sha }}
+      file_count: ${{ steps.candidate.outputs.file_count }}
+    steps:
+      - name: Require exact owner first main dispatch
+        env:
+          APPROVED_SHA: ${{ inputs.approved_sha }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = dahlinrobert-lgtm/alg-grasmyr
+          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_ACTOR" = dahlinrobert-lgtm
+          test "$GITHUB_TRIGGERING_ACTOR" = dahlinrobert-lgtm
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$CONFIRMATION" = RECOVER-AFO-2026-12-31-REVIEW-ONLY
+          test "$APPROVED_SHA" = "$GITHUB_SHA"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install "playwright==1.56.0"
+      - name: Verify source run, job and artifact before download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/52966065462" > "$RUNNER_TEMP/source-run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18330915980" > "$RUNNER_TEMP/artifact.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/163990329997" > "$RUNNER_TEMP/job.json"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          from scripts.recover_national_afo_artifact import check_run_meta
+          root=Path(os.environ["RUNNER_TEMP"])
+          check_run_meta(json.loads((root/"source-run.json").read_text()),json.loads((root/"artifact.json").read_text()))
+          job=json.loads((root/"job.json").read_text())
+          assert job["id"]==163990329997 and job["run_id"]==52966065462
+          steps={s["name"]:s["conclusion"] for s in job["steps"]}
+          assert steps["Collect full national AFO snapshot"]=="success"
+          assert steps["Upload national AFO batch for verification"]=="success"
+          assert steps["Commit immutable national AFO snapshots"]=="failure"
+          PY
+      - name: Download exact retained archive from GitHub only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Never forward authorization to a different host on redirect.
+          curl --fail --silent --show-error --location --max-redirs 2 --max-time 120 \
+            --max-filesize 18985609 --proto '=https' --proto-redir '=https' \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/18330915980/zip" \
+            --output "$RUNNER_TEMP/source.zip"
+      - name: Validate complete batch and stage only missing files
+        id: candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python -m scripts.recover_national_afo_artifact --root "$GITHUB_WORKSPACE" \
+            --zip "$RUNNER_TEMP/source.zip" --out "$RUNNER_TEMP/recovery-candidate" \
+            --approved-head "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          receipt="$RUNNER_TEMP/recovery-candidate/receipt.json"
+          echo "receipt_sha=$(sha256sum "$receipt" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "file_count=$(python -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["candidate_files"]))' "$receipt")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: national-afo-dec31-recovery-candidate
+          path: ${{ runner.temp }}/recovery-candidate/
+          if-no-files-found: error
+          retention-days: 30
+  review_branch:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_review_branch && needs.recover.outputs.file_count != '0'
+    needs: recover
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install "playwright==1.56.0"
+      - uses: actions/download-artifact@v4
+        with:
+          name: national-afo-dec31-recovery-candidate
+          path: ${{ runner.temp }}/recovery-candidate
+      - name: Apply exact candidate to separate review branch only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RECEIPT_SHA: ${{ needs.recover.outputs.receipt_sha }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+          APPROVED_SHA: ${{ inputs.approved_sha }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = dahlinrobert-lgtm/alg-grasmyr
+          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_ACTOR" = dahlinrobert-lgtm
+          test "$GITHUB_TRIGGERING_ACTOR" = dahlinrobert-lgtm
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$CONFIRMATION" = RECOVER-AFO-2026-12-31-REVIEW-ONLY
+          test "$APPROVED_SHA" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain)"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          branch="recovery/national-afo-2026-12-31-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          python - <<'PY'
+          import os, subprocess
+          from pathlib import Path
+          from scripts.recover_national_afo_artifact import apply_candidate
+          files=apply_candidate(Path(os.environ["GITHUB_WORKSPACE"]),
+              Path(os.environ["RUNNER_TEMP"])/"recovery-candidate",
+              os.environ["GITHUB_SHA"],os.environ["RECEIPT_SHA"])
+          assert files
+          subprocess.run(["git","add","--",*files],check=True)
+          staged=subprocess.check_output(["git","diff","--cached","--name-only","-z"]).decode().split("\0")
+          assert set(filter(None,staged))==set(files)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Recover validated national ÄFO snapshot 2026-12-31 from retained artifact"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          # Create-only branch; no force and never push main.
+          test -z "$(git ls-remote --heads origin "refs/heads/$branch")"
+          git push origin "HEAD:refs/heads/$branch"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          gh pr create --base main --head "$branch" \
+            --title "data(algdata): recover saved national snapshot 2026-12-31" \
+            --body "Validated archived run 52966065462 artifact 18330915980; no portal requests. Review only; no automatic merge. Receipt in originating recovery workflow."
