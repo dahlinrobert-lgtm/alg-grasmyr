@@ -31,7 +31,7 @@ def form(c,fault):
       if(fault!=='empty' && response.ok) document.getElementById('result').innerHTML=table;
     }});
     """
-    return ('<!doctype html>'+controls+'<input type="radio" name="optTypeAFO" value="G" checked>'
+    return ('<!doctype html><meta charset="utf-8">'+controls+'<input type="radio" name="optTypeAFO" value="G" checked>'
             +'<input type="button" value="Visa statistik"><div id="result">'
             +(table if fault=="stale" else "")+'</div><script>'+script+'</script>')
 
@@ -61,7 +61,7 @@ class BrowserTests(unittest.IsolatedAsyncioTestCase):
                 req=req_route.request
                 if req.url==FIXTURE_URL and req.method=="GET" and not self.requests:
                     self.requests.append("document")
-                    await req_route.fulfill(status=200,content_type="text/html",body=form(c,fault))
+                    await req_route.fulfill(status=200,content_type="text/html; charset=utf-8",body=form(c,fault))
                 elif req.url==FIXTURE_ENDPOINT and req.method=="POST" and self.requests==["document"] and req.post_data=="synthetic":
                     self.requests.append("report")
                     await req_route.fulfill(status=429 if fault=="throttle" else 200,
@@ -96,24 +96,29 @@ class BrowserTests(unittest.IsolatedAsyncioTestCase):
     async def test_stale_no_click(self):
         self.assertEqual((await self.run_case("stale"))["state"],"hold")
         self.assertEqual(self.requests,["document"])
+        self.assertIn("stale pre-click rows",self.observed_error)
         self.assertEqual(self.denied,[])
 
     async def test_wrong_selector_no_click(self):
         self.assertEqual((await self.run_case("wrong"))["state"],"hold")
         self.assertEqual(self.requests,["document"])
+        self.assertIn("selector readback mismatch",self.observed_error)
 
     async def test_throttle_no_retry(self):
         self.assertEqual((await self.run_case("throttle"))["state"],"hold")
         self.assertEqual(self.requests,["document","report"],self.observed_error)
+        self.assertIn("non-2xx response",self.observed_error)
         self.assertEqual(self.denied,[])
 
     async def test_empty_no_retry(self):
         self.assertEqual((await self.run_case("empty"))["state"],"hold")
         self.assertEqual(self.requests,["document","report"],self.observed_error)
+        self.assertIn("TimeoutError",self.observed_error)
 
     async def test_post_click_selector_drift(self):
         self.assertEqual((await self.run_case("drift"))["state"],"hold")
         self.assertEqual(self.requests,["document","report"],self.observed_error)
+        self.assertIn("post-click selector mismatch",self.observed_error)
 
     async def test_duplicate_fixture_request_denied(self):
         self.assertEqual((await self.run_case("double"))["state"],"hold")
