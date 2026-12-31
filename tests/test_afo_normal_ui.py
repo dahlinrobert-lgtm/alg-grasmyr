@@ -2,6 +2,7 @@
 import asyncio
 import html
 import json
+import os
 import time
 import unittest
 from unittest.mock import patch
@@ -133,6 +134,8 @@ def verify_visible(capture, accepted, item):
         raise ReviewAreaError("Fixture HTML parity missing, truncated or inconsistent")
 
 
+@unittest.skipUnless(os.environ.get("N4C_NORMAL_UI_BROWSER_FIXTURE") == "1",
+                     "Dedicated Chromium fixture job required")
 class ChromiumTests(unittest.IsolatedAsyncioTestCase):
     async def exercise(self, fault=None, count=3):
         now, old = basis(n=1)

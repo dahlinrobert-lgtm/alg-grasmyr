@@ -24,3 +24,5 @@ jobs:
       - run: python -m pip install "playwright==1.56.0"
       - run: python -m playwright install chromium
       - run: python -m unittest tests.test_afo_normal_ui tests.test_afo_report3_strict -v
+        env:
+          N4C_NORMAL_UI_BROWSER_FIXTURE: "1"
