@@ -1,0 +1,25 @@
+name: Rehearse regional one-click journal R5b offline
+on:
+  pull_request:
+    paths:
+      - "scripts/regional_one_click_r5b.py"
+      - "tests/test_regional_one_click_r5b.py"
+      - "tests/test_regional_one_click_browser.py"
+      - ".github/workflows/test-regional-one-click-r5b.yml"
+permissions:
+  contents: read
+jobs:
+  offline-chromium:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install "playwright==1.56.0"
+      - run: python -m playwright install chromium
+      - run: python -m unittest tests.test_regional_one_click_r5b tests.test_regional_one_click_browser tests.test_regional_checkpoint_r5 tests.test_regional_report4_contract tests.test_download_statistics -v
+      - run: python -m py_compile scripts/regional_one_click_r5b.py
