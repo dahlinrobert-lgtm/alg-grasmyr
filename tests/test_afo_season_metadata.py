@@ -1,9 +1,30 @@
-import copy
+import io
+from email.message import Message
 import json
 import unittest
 from datetime import timedelta
 from unittest.mock import patch
 from scripts import afo_season_metadata as s
+
+class FakeResponse:
+    status=200
+
+    def __init__(self,url,body,media,lengths=()):
+        self.url=url
+        self.stream=io.BytesIO(body)
+        self.headers=Message()
+        self.headers["Content-Type"]=media
+        for length in lengths:
+            self.headers["Content-Length"]=length
+        self.read_calls=0
+
+    def geturl(self): return self.url
+    def read(self,n):
+        self.read_calls+=1
+        return self.stream.read(n)
+    def __enter__(self): return self
+    def __exit__(self,*args): return False
+
 
 class TestSeason(unittest.TestCase):
     def setUp(self):
@@ -108,12 +129,86 @@ class TestSeason(unittest.TestCase):
                              (s.ProbeHold(s.Reason.REQUEST_SCOPE),s.Reason.REQUEST_SCOPE)]:
             self.assertEqual(s.route_reason(error),reason)
 
+    def fetch_fixture(self,b,url,resource,response):
+        with patch.object(s,"build_opener") as opener:
+            opener.return_value.open.return_value=response
+            return b.fetch("GET",url,resource)
+
+    def test_static_uses_only_remaining_total(self):
+        b=s.Budget()
+        self.assertEqual(b.reserve("GET",s.ROOT,"document"),s.MAX_DOCUMENT)
+        b.bytes=386102
+        self.assertEqual(b.reserve("GET",s.ROOT+"asset.js","script"),s.MAX_BYTES-386102)
+        self.assertEqual(b.reserve("GET",s.ROOT+"asset.css","stylesheet"),s.MAX_BYTES-386102)
+        self.assertEqual(s.MAX_GETS,24)
+        self.assertEqual(s.MAX_BYTES,4*1024*1024)
+        self.assertEqual(s.MAX_SECONDS,60)
+
+    def test_large_static_body_accepted_without_more_total(self):
+        url=s.ROOT+"asset.js"
+        data=b"x"*(2*1024*1024)
+        b=s.Budget()
+        b.bytes=386102
+        response=FakeResponse(url,data,"application/javascript",[str(len(data))])
+        got,_=self.fetch_fixture(b,url,"script",response)
+        self.assertEqual(got,data)
+        self.assertEqual(b.bytes,386102+len(data))
+        self.assertEqual(b.gets,1)
+
+    def test_document_unchanged_cap_and_static_remaining_cap(self):
+        for url,kind,media,already,limit in [
+            (s.ROOT,"document","text/html",0,s.MAX_DOCUMENT),
+            (s.ROOT+"asset.js","script","text/javascript",386102,s.MAX_BYTES-386102),
+            (s.ROOT+"asset.css","stylesheet","text/css",386102,s.MAX_BYTES-386102)]:
+            b=s.Budget()
+            b.bytes=already
+            response=FakeResponse(url,b"",media,[str(limit+1)])
+            with self.assertRaises(s.ProbeHold) as cm:
+                self.fetch_fixture(b,url,kind,response)
+            self.assertEqual(cm.exception.reason,s.Reason.DECLARED_BODY_CAP)
+            self.assertEqual(response.read_calls,0)
+            self.assertEqual(b.bytes,already)
+
+    def test_invalid_length_headers_fail_before_body(self):
+        url=s.ROOT+"asset.js"
+        for lengths in [["abc"],["-1"],["1","1"],["1, 1"],["１"],["9"*21]]:
+            b=s.Budget()
+            response=FakeResponse(url,b"x","text/javascript",lengths)
+            with self.subTest(lengths=lengths),self.assertRaises(s.ProbeHold) as cm:
+                self.fetch_fixture(b,url,"script",response)
+            self.assertEqual(cm.exception.reason,s.Reason.INVALID_CONTENT_LENGTH)
+            self.assertEqual(response.read_calls,0)
+
+    def test_stream_overflow_limited_to_one_detection_byte(self):
+        b=s.Budget()
+        b.bytes=s.MAX_BYTES-9
+        url=s.ROOT+"asset.js"
+        response=FakeResponse(url,b"x"*100,"application/javascript")
+        with self.assertRaises(s.ProbeHold) as cm:
+            self.fetch_fixture(b,url,"script",response)
+        self.assertEqual(cm.exception.reason,s.Reason.STREAM_BODY_CAP)
+        self.assertEqual(b.bytes,s.MAX_BYTES+1)
+        self.assertEqual(response.stream.tell(),10)
+        with patch.object(s,"build_opener",side_effect=AssertionError("network")):
+            with self.assertRaises(s.ProbeHold):
+                b.fetch("GET",s.ROOT+"later.css","stylesheet")
+
+    def test_body_length_mismatch(self):
+        b=s.Budget()
+        url=s.ROOT+"asset.js"
+        response=FakeResponse(url,b"x","text/javascript",["2"])
+        with self.assertRaises(s.ProbeHold) as cm:
+            self.fetch_fixture(b,url,"script",response)
+        self.assertEqual(cm.exception.reason,s.Reason.INCOMPLETE_BODY)
+
     def test_owner(self):
         e={"GITHUB_REPOSITORY":"dahlinrobert-lgtm/alg-grasmyr","GITHUB_REF":"refs/heads/main",
            "GITHUB_EVENT_NAME":"workflow_dispatch","GITHUB_ACTOR":"dahlinrobert-lgtm",
            "GITHUB_TRIGGERING_ACTOR":"dahlinrobert-lgtm","GITHUB_RUN_ATTEMPT":"1",
            "N4C_SEASON_CONFIRMATION":s.CONFIRM,"GITHUB_SHA":"a"*40,"N4C_SEASON_APPROVED_SHA":"a"*40}
         s.owner(e)
+        with self.assertRaises(ValueError):
+            s.owner({**e,"N4C_SEASON_CONFIRMATION":"N4C-REPORT3-SEASON-METADATA-ONCE"})
         for k in e:
             with self.assertRaises(ValueError): s.owner({**e,k:"wrong"})
     def test_denial_precedes_network(self):
