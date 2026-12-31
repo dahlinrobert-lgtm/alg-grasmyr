@@ -57,10 +57,15 @@ async def capture_one_fixture(page, candidate, clock, *, timeout_ms=3000):
     r5.require(await button.count()==1 and await button.is_visible() and await button.is_enabled(),
                "unavailable or ambiguous statistics button")
     requests=[]
+    finished=[]
     def on_request(req):
         if req.url==FIXTURE_ENDPOINT:
             requests.append(req)
+    def on_finished(req):
+        if req.url==FIXTURE_ENDPOINT:
+            finished.append(req)
     page.on("request",on_request)
+    page.on("requestfinished",on_finished)
     try:
         async with page.expect_response(lambda res: res.url==FIXTURE_ENDPOINT,
                                         timeout=timeout_ms) as info:
@@ -69,7 +74,6 @@ async def capture_one_fixture(page, candidate, clock, *, timeout_ms=3000):
         r5.require(200<=response.status<300, "non-2xx response")
         r5.require(response.request.method=="POST" and response.request.redirected_from is None,
                    "unexpected fixture method or redirect")
-        r5.require(await response.finished() is None, "response incomplete")
         await page.wait_for_function(
             """() => Array.from(document.querySelectorAll('table')).some(t => {
               const rows=Array.from(t.querySelectorAll('tr'));
@@ -78,7 +82,9 @@ async def capture_one_fixture(page, candidate, clock, *, timeout_ms=3000):
             })""",timeout=timeout_ms)
         after=await capture_visible_state(page)
         r5.require(page.url==FIXTURE_URL and exact_selection(after,candidate), "post-click selector mismatch")
-        r5.require(len(requests)==1 and requests[0]==response.request, "ambiguous report request")
+        r5.require(len(requests)==1 and requests[0]==response.request
+                   and len(finished)==1 and finished[0]==response.request,
+                   "ambiguous or unfinished report request")
         r5.require(has_rendered_report_rows(after), "no verified rendered row")
         with tempfile.TemporaryDirectory() as tmp:
             out=Path(tmp)/"report.csv"
@@ -99,6 +105,7 @@ async def capture_one_fixture(page, candidate, clock, *, timeout_ms=3000):
         return r5.canonical(report),data
     finally:
         page.remove_listener("request",on_request)
+        page.remove_listener("requestfinished",on_finished)
 
 
 async def reserve_and_rehearse(journal, clock, transport, *, retry_ids=()):
