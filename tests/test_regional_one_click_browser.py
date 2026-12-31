@@ -50,6 +50,7 @@ class BrowserTests(unittest.IsolatedAsyncioTestCase):
         self.clock_value=T
         self.requests=[]
         self.denied=[]
+        self.observed_error=None
 
     def clock(self):return self.clock_value
 
@@ -75,7 +76,11 @@ class BrowserTests(unittest.IsolatedAsyncioTestCase):
                 if fault=="wrong":
                     await page.locator("select").nth(5).evaluate("(s)=>s.innerHTML='<option value=wrong>wrong</option>'")
                 self.clock_value=L
-                data=await capture_one_fixture(page,c,self.clock,timeout_ms=1000)
+                try:
+                    data=await capture_one_fixture(page,c,self.clock,timeout_ms=1000)
+                except Exception as exc:
+                    self.observed_error=f"{type(exc).__name__}: {exc}"
+                    raise
                 if self.denied:
                     raise r5.Hold("fixture route budget")
                 return data
@@ -84,8 +89,8 @@ class BrowserTests(unittest.IsolatedAsyncioTestCase):
         return await reserve_and_rehearse(self.j,self.clock,transport)
 
     async def test_real_browser_one_click_commit(self):
-        self.assertEqual((await self.run_case("ok"))["state"],"complete")
-        self.assertEqual(self.requests,["document","report"])
+        self.assertEqual((await self.run_case("ok"))["state"],"complete",self.observed_error)
+        self.assertEqual(self.requests,["document","report"],self.observed_error)
         self.assertEqual(self.denied,[])
 
     async def test_stale_no_click(self):
@@ -99,18 +104,18 @@ class BrowserTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_throttle_no_retry(self):
         self.assertEqual((await self.run_case("throttle"))["state"],"hold")
-        self.assertEqual(self.requests,["document","report"])
+        self.assertEqual(self.requests,["document","report"],self.observed_error)
         self.assertEqual(self.denied,[])
 
     async def test_empty_no_retry(self):
         self.assertEqual((await self.run_case("empty"))["state"],"hold")
-        self.assertEqual(self.requests,["document","report"])
+        self.assertEqual(self.requests,["document","report"],self.observed_error)
 
     async def test_post_click_selector_drift(self):
         self.assertEqual((await self.run_case("drift"))["state"],"hold")
-        self.assertEqual(self.requests,["document","report"])
+        self.assertEqual(self.requests,["document","report"],self.observed_error)
 
     async def test_duplicate_fixture_request_denied(self):
         self.assertEqual((await self.run_case("double"))["state"],"hold")
-        self.assertEqual(self.requests,["document","report"])
+        self.assertEqual(self.requests,["document","report"],self.observed_error)
         self.assertEqual(self.denied,[FIXTURE_ENDPOINT])
