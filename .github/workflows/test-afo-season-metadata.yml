@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'scripts/afo_season_metadata.py'
+      - 'scripts/afo_real_report3_review.py'
+      - 'tests/test_afo_real_report3_review.py'
+      - 'docs/evidence/n4c-season-52940582354.json'
       - 'tests/test_afo_season_metadata.py'
       - 'tests/test_afo_season_browser.py'
       - 'docs/evidence/n4c-roster-52847969579.json'
@@ -11,6 +14,9 @@ on:
     branches: [main]
     paths:
       - 'scripts/afo_season_metadata.py'
+      - 'scripts/afo_real_report3_review.py'
+      - 'tests/test_afo_real_report3_review.py'
+      - 'docs/evidence/n4c-season-52940582354.json'
       - 'tests/test_afo_season_metadata.py'
       - 'tests/test_afo_season_browser.py'
       - 'docs/evidence/n4c-roster-52847969579.json'
@@ -27,6 +33,7 @@ jobs:
           persist-credentials: false
       - run: python3 -m unittest discover -s tests -p 'test_afo_season_metadata.py' -v
       - run: python3 -m unittest discover -s tests -p 'test_afo_national_roster_preflight.py' -v
+      - run: python3 -m unittest discover -s tests -p 'test_afo_real_report3_review.py' -v
       - run: python3 -m pip install 'playwright==1.56.0'
       - run: python3 -m playwright install chromium
       - run: N4C_BROWSER_FIXTURE=1 python3 -m unittest discover -s tests -p 'test_afo_season_browser.py' -v
