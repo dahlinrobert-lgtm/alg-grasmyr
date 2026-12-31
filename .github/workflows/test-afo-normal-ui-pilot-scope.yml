@@ -1,0 +1,31 @@
+name: Review one real report-3 UI pilot offline N4c.2b3c4
+on:
+  pull_request:
+    paths:
+      - "scripts/afo_normal_ui_pilot_scope.py"
+      - "tests/test_afo_normal_ui_pilot_scope.py"
+      - ".github/workflows/test-afo-normal-ui-pilot-scope.yml"
+      - "scripts/afo_real_report3_review.py"
+      - "scripts/afo_season_metadata.py"
+      - "scripts/afo_recovery_checkpoint.py"
+      - "scripts/afo_recovery_adapter.py"
+      - "data/national_area_catalog/**"
+      - "docs/evidence/n4c-*.json"
+      - "data/national_afo_snapshots/21-007/2026-12-30.json"
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install "playwright==1.56.0"
+      - run: python -m unittest discover -s tests -p test_afo_normal_ui_pilot_scope.py -v
+      - run: python -m unittest discover -s tests -p test_afo_real_report3_review.py -v
+      - run: python -m py_compile scripts/afo_normal_ui_pilot_scope.py tests/test_afo_normal_ui_pilot_scope.py
