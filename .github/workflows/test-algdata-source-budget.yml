@@ -1,0 +1,23 @@
+name: Rehearse shared Algdata source budget R5b offline
+on:
+  pull_request:
+    paths:
+      - "scripts/algdata_source_budget.py"
+      - "tests/test_algdata_source_budget.py"
+      - ".github/workflows/test-algdata-source-budget.yml"
+      - "docs/ALGDATA_SOURCE_BUDGET_R5_2026-12-31.md"
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest tests.test_algdata_source_budget -v
+      - run: python -m py_compile scripts/algdata_source_budget.py
