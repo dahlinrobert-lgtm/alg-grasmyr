@@ -1,0 +1,26 @@
+name: Rehearse normal report-3 web UI offline N4c.2b3c3
+on:
+  pull_request:
+    paths:
+      - "tests/test_afo_normal_ui.py"
+      - "scripts/snapshot_national_afo.py"
+      - "scripts/afo_recovery_adapter.py"
+      - "scripts/afo_report3_strict.py"
+      - "scripts/afo_recovery_checkpoint.py"
+      - ".github/workflows/test-afo-normal-ui.yml"
+permissions:
+  contents: read
+jobs:
+  offline-chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install "playwright==1.56.0"
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m unittest tests.test_afo_normal_ui tests.test_afo_report3_strict -v
