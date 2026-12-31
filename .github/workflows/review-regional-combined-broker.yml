@@ -1,0 +1,71 @@
+name: Review combined regional portal broker R5b.3e offline
+on:
+  pull_request:
+    paths:
+      - "scripts/regional_combined_broker_r5b.py"
+      - "tests/test_regional_combined_broker.py"
+      - "tests/regional_combined_broker_harness.py"
+      - ".github/workflows/review-regional-combined-broker.yml"
+      - "docs/REGIONAL_COMBINED_BROKER_R5B_2026-12-31.md"
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Offline regression suite
+        run: |
+          python -m unittest tests.test_regional_combined_broker tests.test_regional_portal_probe tests.test_regional_https_broker tests.test_algdata_source_budget -v
+          python -m py_compile scripts/regional_combined_broker_r5b.py tests/regional_combined_broker_harness.py
+      - name: Verify pinned latest ordinary regional run and retrieve exact retained ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/52791671845" > "$RUNNER_TEMP/r4-run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/52791671845/artifacts" > "$RUNNER_TEMP/r4-artifacts.json"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          from scripts.plan_regional_expansion_r4 import RUN, ARTIFACT, SOURCE_HEAD, ZIP_BYTES, ZIP_SHA
+          root = Path(os.environ["RUNNER_TEMP"])
+          run = json.loads((root / "r4-run.json").read_bytes())
+          assert run["id"] == RUN and run["workflow_id"] == 408996670
+          assert run["head_sha"] == SOURCE_HEAD and run["head_branch"] == "main"
+          assert run["event"] == "schedule" and run["status"] == "completed" and run["conclusion"] == "success"
+          artifacts = json.loads((root / "r4-artifacts.json").read_bytes())["artifacts"]
+          assert len(artifacts) == 1
+          art = artifacts[0]
+          assert art["id"] == ARTIFACT and art["name"] == "daily-regional-algdata-snapshot"
+          assert art["expired"] is False and art["size_in_bytes"] == ZIP_BYTES
+          assert art["digest"] == "sha256:" + ZIP_SHA
+          PY
+          curl --fail --silent --show-error --location --max-redirs 2 --max-time 120 \
+            --max-filesize 15416790 --proto '=https' --proto-redir '=https' \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/18259285718/zip" \
+            --output "$RUNNER_TEMP/r4-selector.zip"
+      - name: Review exact nominated historical scope
+        run: |
+          mkdir -p out
+          set -o pipefail
+          python -m scripts.review_regional_portal_probe --artifact "$RUNNER_TEMP/r4-selector.zip" | tee out/regional-portal-probe-receipt.json
+      - name: Retain review evidence only
+        uses: actions/upload-artifact@v4
+        with:
+          name: regional-portal-probe-receipt
+          path: out/regional-portal-probe-receipt.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - run: python -m pip install "playwright==1.56.0"
+      - run: python -m playwright install chromium
+      - name: Combined exact retained nominee and loopback TLS in separate browser namespace
+        run: |
+          python -m tests.regional_combined_broker_harness --hosted-fixture "$RUNNER_TEMP/r4-selector.zip"
