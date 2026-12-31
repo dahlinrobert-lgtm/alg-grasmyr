@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-30T16:34:43.892473+00:00",
+  "generated_at_utc": "2026-12-31T16:48:38.454081+00:00",
   "source": "Länsstyrelsernas Älgdata statistikportal",
   "source_url": "https://algdata-apps.lansstyrelsen.se/algdata-apps-stat/",
   "report": "Avskjutning med mål — ÄJO",
   "hunting_season": "2026/2027",
-  "latest_snapshot_date": "2026-12-30",
+  "latest_snapshot_date": "2026-12-31",
   "area_count": 30,
   "areas_with_latest_snapshot": 30,
-  "snapshot_date_count": 47,
+  "snapshot_date_count": 48,
   "interpretation": "Dates are observation dates in daily cumulative portal snapshots. First observed positive is not the exact kill date. Latest observed increase is the snapshot date when a cumulative increase was first visible; reporting delays and corrections may affect it.",
   "areas": [
     {
@@ -25,9 +25,9 @@
       "county": "Dalarnas län",
       "afo": "Fredriksbergs ÄFO",
       "hunting_season": "2026/2027",
-      "snapshot_count": 47,
+      "snapshot_count": 48,
       "first_snapshot_date": "2026-11-06",
-      "latest_snapshot_date": "2026-12-30",
+      "latest_snapshot_date": "2026-12-31",
       "first_observed_positive_date": null,
       "latest_observed_increase_date": null,
       "latest_total": 0,
@@ -456,6 +456,15 @@
           "calf_total": 0,
           "reported_area_ha": 373.34,
           "slutrapporterat": "Nej"
+        },
+        {
+          "date": "2026-12-31",
+          "total": 0,
+          "delta": 0,
+          "adult_total": 0,
+          "calf_total": 0,
+          "reported_area_ha": 373.34,
+          "slutrapporterat": "Nej"
         }
       ]
     },
@@ -471,9 +480,9 @@
       "county": "Dalarnas län",
       "afo": "Bingsjö ÄFO",
       "hunting_season": "2026/2027",
-      "snapshot_count": 47,
+      "snapshot_count": 48,
       "first_snapshot_date": "2026-11-06",
-      "latest_snapshot_date": "2026-12-30",
+      "latest_snapshot_date": "2026-12-31",
       "first_observed_positive_date": "2026-11-06",
       "latest_observed_increase_date": "2026-11-28",
       "latest_total": 90,
@@ -902,6 +911,15 @@
           "calf_total": 38,
           "reported_area_ha": 33255.79,
           "slutrapporterat": "Nej"
+        },
+        {
+          "date": "2026-12-31",
+          "total": 90,
+          "delta": 0,
+          "adult_total": 52,
+          "calf_total": 38,
+          "reported_area_ha": 33255.79,
+          "slutrapporterat": "Nej"
         }
       ]
     },
@@ -917,9 +935,9 @@
       "county": "Dalarnas län",
       "afo": "Bjursås ÄFO",
       "hunting_season": "2026/2027",
-      "snapshot_count": 47,
+      "snapshot_count": 48,
       "first_snapshot_date": "2026-11-06",
-      "latest_snapshot_date": "2026-12-30",
+      "latest_snapshot_date": "2026-12-31",
       "first_observed_positive_date": null,
       "latest_observed_increase_date": null,
       "latest_total": 0,
@@ -1348,6 +1366,15 @@
           "calf_total": 0,
           "reported_area_ha": 348.97,
           "slutrapporterat": "Nej"
+        },
+        {
+          "date": "2026-12-31",
+          "total": 0,
+          "delta": 0,
+          "adult_total": 0,
+          "calf_total": 0,
+          "reported_area_ha": 348.97,
+          "slutrapporterat": "Nej"
         }
       ]
     },
@@ -1363,9 +1390,9 @@
       "county": "Dalarnas län",
       "afo": "Gimmens ÄFO",
       "hunting_season": "2026/2027",
-      "snapshot_count": 47,
+      "snapshot_count": 48,
       "first_snapshot_date": "2026-11-06",
-      "latest_snapshot_date": "2026-12-30",
+      "latest_snapshot_date": "2026-12-31",
       "first_observed_positive_date": null,
       "latest_observed_increase_date": null,
       "latest_total": 0,
@@ -1794,6 +1821,15 @@
           "calf_total": 0,
           "reported_area_ha": 635.07,
           "slutrapporterat": "Ja"
+        },
+        {
+          "date": "2026-12-31",
+          "total": 0,
+          "delta": 0,
+          "adult_total": 0,
+          "calf_total": 0,
+          "reported_area_ha": 635.07,
+          "slutrapporterat": "Ja"
         }
       ]
     },
@@ -1809,9 +1845,9 @@
       "county": "Dalarnas län",
       "afo": "Gyllbergens ÄFO",
       "hunting_season": "2026/2027",
-      "snapshot_count": 47,
+      "snapshot_count": 48,
       "first_snapshot_date": "2026-11-06",
-      "latest_snapshot_date": "2026-12-30",
+      "latest_snapshot_date": "2026-12-31",
       "first_observed_positive_date": "2026-11-06",
       "latest_observed_increase_date": "2026-12-07",
       "latest_total": 81,
@@ -2240,6 +2276,15 @@
           "calf_total": 43,
           "reported_area_ha": 22394.53,
           "slutrapporterat": "Nej"
+        },
+        {
+          "date": "2026-12-31",
+          "total": 81,
+          "delta": 0,
+          "adult_total": 38,
+          "calf_total": 43,
+          "reported_area_ha": 22394.53,
+          "slutrapporterat": "Nej"
         }
       ]
     },
@@ -2255,9 +2300,9 @@
       "county": "Gävleborgs län",
       "afo": "Ljusnan-Voxnan",
       "hunting_season": "2026/2027",
-      "snapshot_count": 47,
+      "snapshot_count": 48,
       "first_snapshot_date": "2026-11-06",
-      "latest_snapshot_date": "2026-12-30",
+      "latest_snapshot_date": "2026-12-31",
       "first_observed_positive_date": "2026-11-06",
       "latest_observed_increase_date": "2026-12-20",
       "latest_total": 68,
@@ -2686,6 +2731,15 @@
           "calf_total": 25,
           "reported_area_ha": 14306.19,
           "slutrapporterat": "Nej"
+        },
+        {
+          "date": "2026-12-31",
+          "total": 68,
+          "delta": 0,
+          "adult_total": 43,
+          "calf_total": 25,
+          "reported_area_ha": 14306.19,
+          "slutrapporterat": "Nej"
         }
       ]
     },
@@ -2701,9 +2755,9 @@
       "county": "Gävleborgs län",
       "afo": "Norra Hälsingland",
       "hunting_season": "2026/2027",
-      "snapshot_count": 46,
+      "snapshot_count": 47,
       "first_snapshot_date": "2026-11-06",
-      "latest_snapshot_date": "2026-12-30",
+      "latest_snapshot_date": "2026-12-31",
       "first_observed_positive_date": "2026-11-06",
       "latest_observed_increase_date": "2026-11-29",
       "latest_total": 89,
@@ -3123,6 +3177,15 @@
           "calf_total": 39,
           "reported_area_ha": 19749.87,
           "slutrapporterat": "Nej"
+        },
+        {
+          "date": "2026-12-31",
+          "total": 89,
+          "delta": 0,
+          "adult_total": 50,
+          "calf_total": 39,
+          "reported_area_ha": 19749.87,
+          "slutrapporterat": "Nej"
         }
       ],
       "latest_observation_status": "no_reported_data",
@@ -3148,9 +3211,9 @@
       "county": "Gävleborgs län",
       "afo": "Hamrångefjärden",
       "hunting_season": "2026/2027",
-      "snapshot_count": 46,
+      "snapshot_count": 47,
       "first_snapshot_date": "2026-11-06",
-      "latest_snapshot_date": "2026-12-30",
+      "latest_snapshot_date": "2026-12-31",
       "first_observed_positive_date": "2026-11-06",
       "latest_observed_increase_date": "2026-12-02",
       "latest_total": 136,
@@ -3570,6 +3633,15 @@
           "calf_total": 70,
           "reported_area_ha": 57875.53,
           "slutrapporterat": "Nej"
+        },
+        {
+          "date": "2026-12-31",
+          "total": 136,
+          "delta": 0,
+          "adult_total": 66,
+          "calf_total": 70,
+          "reported_area_ha": 57875.53,
+          "slutrapporterat": "Nej"
         }
       ],
       "latest_observation_status": "no_reported_data",
@@ -3595,9 +3667,9 @@
       "county": "Gävleborgs län",
       "afo": "Ljusdal-Ramsjö",
       "hunting_season": "2026/2027",
-      "snapshot_count": 47,
+      "snapshot_count": 48,
       "first_snapshot_date": "2026-11-06",
-      "latest_snapshot_date": "2026-12-30",
+      "latest_snapshot_date": "2026-12-31",
       "first_observed_positive_date": "2026-11-06",
       "latest_observed_increase_date": "2026-12-24",
       "latest_total": 245,
@@ -4026,6 +4098,15 @@
           "calf_total": 126,
           "reported_area_ha": 93099.84,
           "slutrapporterat": "Nej"
+        },
+        {
+          "date": "2026-12-31",
+          "total": 245,
+          "delta": 0,
+          "adult_total": 119,
+          "calf_total": 126,
+          "reported_area_ha": 93099.84,
+          "slutrapporterat": "Nej"
         }
       ]
     },
@@ -4041,9 +4122,9 @@
       "county": "Gävleborgs län",
       "afo": "Långvind",
       "hunting_season": "2026/2027",
-      "snapshot_count": 47,
+      "snapshot_count": 48,
       "first_snapshot_date": "2026-11-06",
-      "latest_snapshot_date": "2026-12-30",
+      "latest_snapshot_date": "2026-12-31",
       "first_observed_positive_date": "2026-11-06",
       "latest_observed_increase_date": "2026-12-06",
       "latest_total": 60,
@@ -4472,6 +4553,15 @@
           "calf_total": 30,
           "reported_area_ha": 34786.68,
           "slutrapporterat": "Nej"
+        },
+        {
+          "date": "2026-12-31",
+          "total": 60,
+          "delta": 0,
+          "adult_total": 30,
+          "calf_total": 30,
+          "reported_area_ha": 34786.68,
+          "slutrapporterat": "Nej"
         }
       ]
     },
@@ -4487,9 +4577,9 @@
       "county": "Jämtlands län",
       "afo": "Strömsund/Sollefteå",
       "hunting_season": "2026/2027",
-      "snapshot_count": 47,
+      "snapshot_count": 48,
       "first_snapshot_date": "2026-11-06",
-      "latest_snapshot_date": "2026-12-30",
+      "latest_snapshot_date": "2026-12-31",
       "first_observed_positive_date": null,
       "latest_observed_increase_date": null,
       "latest_total": 0,
@@ -4918,6 +5008,15 @@
           "calf_total": 0,
           "reported_area_ha": 473.33,
           "slutrapporterat": "Nej"
+        },
+        {
+          "date": "2026-12-31",
+          "total": 0,
+          "delta": 0,
+          "adult_total": 0,
+          "calf_total": 0,
+          "reported_area_ha": 473.33,
+          "slutrapporterat": "Nej"
         }
       ]
     },
@@ -4933,9 +5032,9 @@
       "county": "Jämtlands län",
       "afo": "Hammerdal/Ragunda",
       "hunting_season": "2026/2027",
-      "snapshot_count": 47,
+      "snapshot_count": 48,
       "first_snapshot_date": "2026-11-06",
-      "latest_snapshot_date": "2026-12-30",
+      "latest_snapshot_date": "2026-12-31",
       "first_observed_positive_date": "2026-11-06",
       "latest_observed_increase_date": "2026-12-02",
       "latest_total": 3,
@@ -5364,6 +5463,15 @@
           "calf_total": 2,
           "reported_area_ha": 1675.03,
           "slutrapporterat": "Nej"
+        },
+        {
+          "date": "2026-12-31",
+          "total": 3,
+          "delta": 0,
+          "adult_total": 1,
+          "calf_total": 2,
+          "reported_area_ha": 1675.03,
+          "slutrapporterat": "Nej"
         }
       ]
     },
@@ -5379,9 +5487,9 @@
       "county": "Jämtlands län",
       "afo": "Västjämtland",
       "hunting_season": "2026/2027",
-      "snapshot_count": 47,
+      "snapshot_count": 48,
       "first_snapshot_date": "2026-11-06",
-      "latest_snapshot_date": "2026-12-30",
+      "latest_snapshot_date": "2026-12-31",
       "first_observed_positive_date": "2026-11-06",
       "latest_observed_increase_date": null,
       "latest_total": 8,
@@ -5810,6 +5918,15 @@
           "calf_total": 3,
           "reported_area_ha": 2896.28,
           "slutrapporterat": "Nej"
+        },
+        {
+          "date": "2026-12-31",
+          "total": 8,
+          "delta": 0,
+          "adult_total": 5,
+          "calf_total": 3,
+          "reported_area_ha": 2896.28,
+          "slutrapporterat": "Nej"
         }
       ]
     },
@@ -5825,9 +5942,9 @@
       "county": "Jämtlands län",
       "afo": "Berg",
       "hunting_season": "2026/2027",
-      "snapshot_count": 46,
+      "snapshot_count": 47,
       "first_snapshot_date": "2026-11-06",
-      "latest_snapshot_date": "2026-12-30",
+      "latest_snapshot_date": "2026-12-31",
       "first_observed_positive_date": null,
       "latest_observed_increase_date": null,
       "latest_total": 0,
@@ -6247,6 +6364,15 @@
           "calf_total": 0,
           "reported_area_ha": 468.51,
           "slutrapporterat": "Nej"
+        },
+        {
+          "date": "2026-12-31",
+          "total": 0,
+          "delta": 0,
+          "adult_total": 0,
+          "calf_total": 0,
+          "reported_area_ha": 468.51,
+          "slutrapporterat": "Nej"
         }
       ],
       "latest_observation_status": "no_reported_data",
@@ -6272,9 +6398,9 @@
       "county": "Jämtlands län",
       "afo": "Härjedalen",
       "hunting_season": "2026/2027",
-      "snapshot_count": 46,
+      "snapshot_count": 47,
       "first_snapshot_date": "2026-11-06",
-      "latest_snapshot_date": "2026-12-30",
+      "latest_snapshot_date": "2026-12-31",
       "first_observed_positive_date": "2026-11-06",
       "latest_observed_increase_date": null,
       "latest_total": 2,
@@ -6694,6 +6820,15 @@
           "calf_total": 0,
           "reported_area_ha": 2609.39,
           "slutrapporterat": "Nej"
+        },
+        {
+          "date": "2026-12-31",
+          "total": 2,
+          "delta": 0,
+          "adult_total": 2,
+          "calf_total": 0,
+          "reported_area_ha": 2609.39,
+          "slutrapporterat": "Nej"
         }
       ],
       "latest_observation_status": "no_reported_data",
@@ -6719,9 +6854,9 @@
       "county": "Norrbottens län",
       "afo": "ÄFO 2",
       "hunting_season": "2026/2027",
-      "snapshot_count": 47,
+      "snapshot_count": 48,
       "first_snapshot_date": "2026-11-06",
-      "latest_snapshot_date": "2026-12-30",
+      "latest_snapshot_date": "2026-12-31",
       "first_observed_positive_date": "2026-11-24",
       "latest_observed_increase_date": "2026-11-24",
       "latest_total": 17,
@@ -7150,6 +7285,15 @@
           "calf_total": 8,
           "reported_area_ha": 7518.2,
           "slutrapporterat": "Ja"
+        },
+        {
+          "date": "2026-12-31",
+          "total": 17,
+          "delta": 0,
+          "adult_total": 9,
+          "calf_total": 8,
+          "reported_area_ha": 7518.2,
+          "slutrapporterat": "Ja"
         }
       ]
     },
@@ -7165,9 +7309,9 @@
       "county": "Norrbottens län",
       "afo": "ÄFO 3",
       "hunting_season": "2026/2027",
-      "snapshot_count": 47,
+      "snapshot_count": 48,
       "first_snapshot_date": "2026-11-06",
-      "latest_snapshot_date": "2026-12-30",
+      "latest_snapshot_date": "2026-12-31",
       "first_observed_positive_date": "2026-11-18",
       "latest_observed_increase_date": "2026-11-18",
       "latest_total": 7,
@@ -7596,6 +7740,15 @@
           "calf_total": 4,
           "reported_area_ha": 5437,
           "slutrapporterat": "Ja"
+        },
+        {
+          "date": "2026-12-31",
+          "total": 7,
+          "delta": 0,
+          "adult_total": 3,
+          "calf_total": 4,
+          "reported_area_ha": 5437,
+          "slutrapporterat": "Ja"
         }
       ]
     },
@@ -7611,9 +7764,9 @@
       "county": "Norrbottens län",
       "afo": "ÄFO 5",
       "hunting_season": "2026/2027",
-      "snapshot_count": 47,
+      "snapshot_count": 48,
       "first_snapshot_date": "2026-11-06",
-      "latest_snapshot_date": "2026-12-30",
+      "latest_snapshot_date": "2026-12-31",
       "first_observed_positive_date": "2026-11-06",
       "latest_observed_increase_date": null,
       "latest_total": 7,
@@ -8042,6 +8195,15 @@
           "calf_total": 2,
           "reported_area_ha": 2433.62,
           "slutrapporterat": "Ja"
+        },
+        {
+          "date": "2026-12-31",
+          "total": 7,
+          "delta": 0,
+          "adult_total": 5,
+          "calf_total": 2,
+          "reported_area_ha": 2433.62,
+          "slutrapporterat": "Ja"
         }
       ]
     },
@@ -8057,9 +8219,9 @@
       "county": "Norrbottens län",
       "afo": "ÄFO 4",
       "hunting_season": "2026/2027",
-      "snapshot_count": 47,
+      "snapshot_count": 48,
       "first_snapshot_date": "2026-11-06",
-      "latest_snapshot_date": "2026-12-30",
+      "latest_snapshot_date": "2026-12-31",
       "first_observed_positive_date": "2026-11-20",
       "latest_observed_increase_date": "2026-11-20",
       "latest_total": 24,
@@ -8488,6 +8650,15 @@
           "calf_total": 11,
           "reported_area_ha": 4901.9,
           "slutrapporterat": "Nej"
+        },
+        {
+          "date": "2026-12-31",
+          "total": 24,
+          "delta": 0,
+          "adult_total": 13,
+          "calf_total": 11,
+          "reported_area_ha": 4901.9,
+          "slutrapporterat": "Nej"
         }
       ]
     },
@@ -8503,9 +8674,9 @@
       "county": "Norrbottens län",
       "afo": "ÄFO 1",
       "hunting_season": "2026/2027",
-      "snapshot_count": 47,
+      "snapshot_count": 48,
       "first_snapshot_date": "2026-11-06",
-      "latest_snapshot_date": "2026-12-30",
+      "latest_snapshot_date": "2026-12-31",
       "first_observed_positive_date": null,
       "latest_observed_increase_date": null,
       "latest_total": 0,
@@ -8934,6 +9105,15 @@
           "calf_total": 0,
           "reported_area_ha": 1336.49,
           "slutrapporterat": "Ja"
+        },
+        {
+          "date": "2026-12-31",
+          "total": 0,
+          "delta": 0,
+          "adult_total": 0,
+          "calf_total": 0,
+          "reported_area_ha": 1336.49,
+          "slutrapporterat": "Ja"
         }
       ]
     },
@@ -8951,9 +9131,9 @@
       "county": "Skåne län",
       "afo": "Nordvästra älgförvaltningsområdet",
       "hunting_season": "2026/2027",
-      "snapshot_count": 47,
+      "snapshot_count": 48,
       "first_snapshot_date": "2026-11-06",
-      "latest_snapshot_date": "2026-12-30",
+      "latest_snapshot_date": "2026-12-31",
       "first_observed_positive_date": null,
       "latest_observed_increase_date": null,
       "latest_total": 0,
@@ -9382,6 +9562,15 @@
           "calf_total": 0,
           "reported_area_ha": 2046.88,
           "slutrapporterat": "Nej"
+        },
+        {
+          "date": "2026-12-31",
+          "total": 0,
+          "delta": 0,
+          "adult_total": 0,
+          "calf_total": 0,
+          "reported_area_ha": 2046.88,
+          "slutrapporterat": "Nej"
         }
       ]
     },
@@ -9399,9 +9588,9 @@
       "county": "Skåne län",
       "afo": "Mellersta Norra älgförvaltningsområdet",
       "hunting_season": "2026/2027",
-      "snapshot_count": 46,
+      "snapshot_count": 47,
       "first_snapshot_date": "2026-11-06",
-      "latest_snapshot_date": "2026-12-30",
+      "latest_snapshot_date": "2026-12-31",
       "first_observed_positive_date": null,
       "latest_observed_increase_date": null,
       "latest_total": 0,
@@ -9815,6 +10004,15 @@
         },
         {
           "date": "2026-12-30",
+          "total": 0,
+          "delta": 0,
+          "adult_total": 0,
+          "calf_total": 0,
+          "reported_area_ha": 1869.35,
+          "slutrapporterat": "Nej"
+        },
+        {
+          "date": "2026-12-31",
           "total": 0,
           "delta": 0,
           "adult_total": 0,
@@ -9848,9 +10046,9 @@
       "county": "Skåne län",
       "afo": "Mellersta Älgförvaltningsområdet",
       "hunting_season": "2026/2027",
-      "snapshot_count": 47,
+      "snapshot_count": 48,
       "first_snapshot_date": "2026-11-06",
-      "latest_snapshot_date": "2026-12-30",
+      "latest_snapshot_date": "2026-12-31",
       "first_observed_positive_date": null,
       "latest_observed_increase_date": null,
       "latest_total": 0,
@@ -10273,6 +10471,15 @@
         },
         {
           "date": "2026-12-30",
+          "total": 0,
+          "delta": 0,
+          "adult_total": 0,
+          "calf_total": 0,
+          "reported_area_ha": 961.29,
+          "slutrapporterat": "Nej"
+        },
+        {
+          "date": "2026-12-31",
           "total": 0,
           "delta": 0,
           "adult_total": 0,
@@ -10296,9 +10503,9 @@
       "county": "Skåne län",
       "afo": "Södra älgförvaltningsområdet",
       "hunting_season": "2026/2027",
-      "snapshot_count": 47,
+      "snapshot_count": 48,
       "first_snapshot_date": "2026-11-06",
-      "latest_snapshot_date": "2026-12-30",
+      "latest_snapshot_date": "2026-12-31",
       "first_observed_positive_date": null,
       "latest_observed_increase_date": null,
       "latest_total": 0,
@@ -10721,6 +10928,15 @@
         },
         {
           "date": "2026-12-30",
+          "total": 0,
+          "delta": 0,
+          "adult_total": 0,
+          "calf_total": 0,
+          "reported_area_ha": 1798.54,
+          "slutrapporterat": "Nej"
+        },
+        {
+          "date": "2026-12-31",
           "total": 0,
           "delta": 0,
           "adult_total": 0,
@@ -10742,9 +10958,9 @@
       "county": "Skåne län",
       "afo": "Nordöstra älgförvaltningsområdet",
       "hunting_season": "2026/2027",
-      "snapshot_count": 47,
+      "snapshot_count": 48,
       "first_snapshot_date": "2026-11-06",
-      "latest_snapshot_date": "2026-12-30",
+      "latest_snapshot_date": "2026-12-31",
       "first_observed_positive_date": null,
       "latest_observed_increase_date": null,
       "latest_total": 0,
@@ -11167,6 +11383,15 @@
         },
         {
           "date": "2026-12-30",
+          "total": 0,
+          "delta": 0,
+          "adult_total": 0,
+          "calf_total": 0,
+          "reported_area_ha": 10849.44,
+          "slutrapporterat": "Nej"
+        },
+        {
+          "date": "2026-12-31",
           "total": 0,
           "delta": 0,
           "adult_total": 0,
@@ -11188,9 +11413,9 @@
       "county": "Västerbottens län",
       "afo": "Sydöstra älgförvaltningsområdet",
       "hunting_season": "2026/2027",
-      "snapshot_count": 47,
+      "snapshot_count": 48,
       "first_snapshot_date": "2026-11-06",
-      "latest_snapshot_date": "2026-12-30",
+      "latest_snapshot_date": "2026-12-31",
       "first_observed_positive_date": null,
       "latest_observed_increase_date": null,
       "latest_total": 0,
@@ -11619,6 +11844,15 @@
           "calf_total": 0,
           "reported_area_ha": 3415.38,
           "slutrapporterat": "Nej"
+        },
+        {
+          "date": "2026-12-31",
+          "total": 0,
+          "delta": 0,
+          "adult_total": 0,
+          "calf_total": 0,
+          "reported_area_ha": 3415.38,
+          "slutrapporterat": "Nej"
         }
       ]
     },
@@ -11634,9 +11868,9 @@
       "county": "Västerbottens län",
       "afo": "Mellersta älgförvaltningsområdet",
       "hunting_season": "2026/2027",
-      "snapshot_count": 47,
+      "snapshot_count": 48,
       "first_snapshot_date": "2026-11-06",
-      "latest_snapshot_date": "2026-12-30",
+      "latest_snapshot_date": "2026-12-31",
       "first_observed_positive_date": "2026-11-06",
       "latest_observed_increase_date": "2026-11-18",
       "latest_total": 11,
@@ -12065,6 +12299,15 @@
           "calf_total": 4,
           "reported_area_ha": 6407.21,
           "slutrapporterat": "Nej"
+        },
+        {
+          "date": "2026-12-31",
+          "total": 11,
+          "delta": 0,
+          "adult_total": 7,
+          "calf_total": 4,
+          "reported_area_ha": 6407.21,
+          "slutrapporterat": "Nej"
         }
       ]
     },
@@ -12080,9 +12323,9 @@
       "county": "Västerbottens län",
       "afo": "Nordvästra älgförvaltningsområdet",
       "hunting_season": "2026/2027",
-      "snapshot_count": 47,
+      "snapshot_count": 48,
       "first_snapshot_date": "2026-11-06",
-      "latest_snapshot_date": "2026-12-30",
+      "latest_snapshot_date": "2026-12-31",
       "first_observed_positive_date": "2026-11-06",
       "latest_observed_increase_date": null,
       "latest_total": 5,
@@ -12511,6 +12754,15 @@
           "calf_total": 1,
           "reported_area_ha": 5027.09,
           "slutrapporterat": "Nej"
+        },
+        {
+          "date": "2026-12-31",
+          "total": 5,
+          "delta": 0,
+          "adult_total": 4,
+          "calf_total": 1,
+          "reported_area_ha": 5027.09,
+          "slutrapporterat": "Nej"
         }
       ]
     },
@@ -12526,9 +12778,9 @@
       "county": "Västerbottens län",
       "afo": "Sydvästra älgförvaltningsområdet",
       "hunting_season": "2026/2027",
-      "snapshot_count": 47,
+      "snapshot_count": 48,
       "first_snapshot_date": "2026-11-06",
-      "latest_snapshot_date": "2026-12-30",
+      "latest_snapshot_date": "2026-12-31",
       "first_observed_positive_date": "2026-11-06",
       "latest_observed_increase_date": null,
       "latest_total": 2,
@@ -12951,6 +13203,15 @@
         },
         {
           "date": "2026-12-30",
+          "total": 2,
+          "delta": 0,
+          "adult_total": 2,
+          "calf_total": 0,
+          "reported_area_ha": 3263.84,
+          "slutrapporterat": "Nej"
+        },
+        {
+          "date": "2026-12-31",
           "total": 2,
           "delta": 0,
           "adult_total": 2,
@@ -12972,9 +13233,9 @@
       "county": "Västerbottens län",
       "afo": "Nordöstra älgförvaltningsområdet",
       "hunting_season": "2026/2027",
-      "snapshot_count": 47,
+      "snapshot_count": 48,
       "first_snapshot_date": "2026-11-06",
-      "latest_snapshot_date": "2026-12-30",
+      "latest_snapshot_date": "2026-12-31",
       "first_observed_positive_date": "2026-11-06",
       "latest_observed_increase_date": null,
       "latest_total": 2,
@@ -13397,6 +13658,15 @@
         },
         {
           "date": "2026-12-30",
+          "total": 2,
+          "delta": 0,
+          "adult_total": 2,
+          "calf_total": 0,
+          "reported_area_ha": 748.36,
+          "slutrapporterat": "Nej"
+        },
+        {
+          "date": "2026-12-31",
           "total": 2,
           "delta": 0,
           "adult_total": 2,
