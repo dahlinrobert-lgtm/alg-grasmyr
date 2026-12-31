@@ -44,6 +44,9 @@ class PureTests(unittest.TestCase):
         self.assertIsNone(self.g.admit("https://example.invalid/","GET","document",{},b""))
     def test_redirect(self):
         self.assertIsNone(self.g.admit(m.URL,"GET","document",{},b"",redirected=True))
+    def test_navigation_header(self):
+        self.assertEqual(m.request_headers({"upgrade-insecure-requests":"1"},"GET",b"")["upgrade-insecure-requests"],"1")
+        with self.assertRaises(ValueError):m.request_headers({"upgrade-insecure-requests":"other"},"GET",b"")
     def test_auth_header(self):
         with self.assertRaises(ValueError):m.request_headers({"authorization":"Bearer x"},"GET",b"")
     def test_opaque_body_unmodified(self):
@@ -118,10 +121,13 @@ class RetainedBrowserTests(unittest.IsolatedAsyncioTestCase):
                 async def arm(state):meter.arm(state)
                 try:
                     page=await context.new_page()
-                    await page.goto(m.URL)
+                    try:await page.goto(m.URL)
+                    except Exception:self.fail("fixture navigation HOLD: "+str(meter.failure_category))
                     try:
                         await m.capture_ui(page,c,arm,lambda:"2026-12-31T12:00:00+00:00",timeout_ms=1500)
-                    except Exception:meter.stop()
+                    except Exception as exc:
+                        meter.stop()
+                        if fault=="ok":self.fail("fixture capture HOLD: "+type(exc).__name__+" / "+str(meter.failure_category))
                     return meter.receipt(),hits
                 finally:
                     await context.close();await browser.close();ledger.close()
