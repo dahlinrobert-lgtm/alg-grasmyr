@@ -1,6 +1,7 @@
 """Actual Chromium on an invented, route-fulfilled normal UI; no source access."""
 import html
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -37,6 +38,8 @@ def form(c,fault):
             +(table if fault=="stale" else "")+'</div><script>'+script+'</script>')
 
 
+@unittest.skipUnless(os.environ.get("REGIONAL_R5_BROWSER_TEST")=="1",
+                     "dedicated Chromium workflow required")
 class BrowserTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.tmp=tempfile.TemporaryDirectory()

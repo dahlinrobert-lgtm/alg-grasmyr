@@ -12,6 +12,8 @@ jobs:
   offline-chromium:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    env:
+      REGIONAL_R5_BROWSER_TEST: '1'
     steps:
       - uses: actions/checkout@v4
         with:
