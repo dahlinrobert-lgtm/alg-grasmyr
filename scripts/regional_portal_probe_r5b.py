@@ -28,7 +28,8 @@ MAX_REPLY=2_000_000
 REQUEST_HEADERS={"accept","accept-language","cache-control","pragma","content-type","cookie",
                  "origin","referer","user-agent","x-requested-with","sec-fetch-dest",
                  "sec-fetch-mode","sec-fetch-site","sec-fetch-user","sec-ch-ua",
-                 "sec-ch-ua-mobile","sec-ch-ua-platform","priority","dnt","sec-gpc"}
+                 "sec-ch-ua-mobile","sec-ch-ua-platform","priority","dnt","sec-gpc",
+                 "upgrade-insecure-requests"}
 IGNORED_HEADERS={"host","content-length","connection","accept-encoding"}
 RESPONSE_HEADERS={"content-type","set-cookie","cache-control","expires","pragma","content-language",
                   "last-modified","etag","vary","content-security-policy","x-content-type-options",
@@ -61,6 +62,7 @@ def request_headers(headers, method, body):
                    and not any(c in value for c in ("\r","\n","\0")),"header framing")
         if low in IGNORED_HEADERS:continue
         r5.require(low in REQUEST_HEADERS,"unsupported request header")
+        if low=="upgrade-insecure-requests":r5.require(value=="1","unsupported upgrade header")
         if low=="origin":r5.require(value==ORIGIN,"wrong origin header")
         if low=="referer":
             p=urlsplit(value)
@@ -106,6 +108,7 @@ class PortalAdmission:
         self.candidate=candidate
         self.armed=False
         self.stopped=False
+        self.failure_category=None
         self.report_count=0
         self.document_count=0
 
@@ -139,7 +142,12 @@ class PortalAdmission:
             self.document_count+=int(kind=="document")
             return {"request_id":rid,"url":url,"method":method,"headers":safe,"body":body,
                     "source_execution_allowed":False}
+        except r5.Hold as exc:
+            self.failure_category=str(exc)
+            self.stop()
+            return None
         except Exception:
+            self.failure_category="unexpected admission failure"
             self.stop()
             return None
 
