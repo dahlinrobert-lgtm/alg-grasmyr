@@ -5,6 +5,9 @@ on:
       - 'scripts/afo_season_metadata.py'
       - 'scripts/afo_home_endpoint_diagnostic.py'
       - 'scripts/afo_home_action_metadata.py'
+      - 'scripts/afo_home_lookup_review.py'
+      - 'tests/test_afo_home_lookup_review.py'
+      - 'docs/evidence/n4c-home-shape-52965148736.json'
       - 'scripts/afo_home_request_shape.py'
       - 'tests/test_afo_home_request_shape.py'
       - 'docs/evidence/n4c-home-actions-52961951395.json'
@@ -27,6 +30,9 @@ on:
       - 'scripts/afo_season_metadata.py'
       - 'scripts/afo_home_endpoint_diagnostic.py'
       - 'scripts/afo_home_action_metadata.py'
+      - 'scripts/afo_home_lookup_review.py'
+      - 'tests/test_afo_home_lookup_review.py'
+      - 'docs/evidence/n4c-home-shape-52965148736.json'
       - 'scripts/afo_home_request_shape.py'
       - 'tests/test_afo_home_request_shape.py'
       - 'docs/evidence/n4c-home-actions-52961951395.json'
@@ -56,6 +62,7 @@ jobs:
       - run: python3 -m unittest discover -s tests -p 'test_afo_season_metadata.py' -v
       - run: python3 -m unittest discover -s tests -p 'test_afo_national_roster_preflight.py' -v
       - run: python3 -m unittest discover -s tests -p 'test_afo_real_report3_review.py' -v
+      - run: python3 -m unittest discover -s tests -p 'test_afo_home_lookup_review.py' -v
       - run: python3 -m pip install 'playwright==1.56.0'
       - run: python3 -m playwright install chromium
       - run: N4C_BROWSER_FIXTURE=1 python3 -m unittest discover -s tests -p 'test_afo_season_browser.py' -v
