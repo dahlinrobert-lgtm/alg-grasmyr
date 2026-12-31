@@ -1,0 +1,25 @@
+name: Rehearse regional shared fenced budget R5c.1 offline
+on:
+  pull_request:
+    paths:
+      - "scripts/regional_shared_budget_r5c.py"
+      - "tests/regional_shared_budget_store.py"
+      - "tests/test_regional_shared_budget_r5c.py"
+      - ".github/workflows/test-regional-shared-budget-r5c.yml"
+      - "docs/REGIONAL_SHARED_BUDGET_R5C_2027-01-01.md"
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          python -m unittest tests.test_regional_shared_budget_r5c tests.test_algdata_source_budget tests.test_afo_packed_cloud_candidate tests.test_afo_cloud_journal -v
+          python -m py_compile scripts/regional_shared_budget_r5c.py tests/regional_shared_budget_store.py tests/test_regional_shared_budget_r5c.py
