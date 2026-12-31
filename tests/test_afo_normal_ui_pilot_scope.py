@@ -46,17 +46,24 @@ class PilotScopeTests(unittest.TestCase):
             if mutation=="duplicate": data["raw_area_rows"][1]=data["raw_area_rows"][0]
             if mutation=="zero_missing": data["raw_area_rows"][0][11]["Text"]="-"
             if mutation=="wrong_title": data["report_name_from_api"]+=" wrong"
-            if mutation=="wrong_sum": data["raw_html_summa_row"][20]="59 (60)"
+            if mutation=="wrong_sum": data["raw_html_summa_row"][20]="60 (59)"
             if mutation=="truncated": data["raw_html_summa_row"]=None
             if mutation=="header": data["raw_header_one"][0]["Name"]="Other"
             if mutation=="wrong_season": data["raw_area_rows"][0][2]["Text"]="2025/2026"
             with self.subTest(mutation=mutation),self.assertRaises(p.ReviewAreaError):
                 p.report_parity(self.plan["candidate"],data,"2026-12-30",self.historical)
 
+    def test_leading_display_is_not_total(self):
+        data=copy.deepcopy(self.historical)
+        data["raw_html_summa_row"][10]="1 (60)"
+        data["raw_html_summa_row"][20]="2 (60)"
+        self.assertEqual(p.report_parity(self.plan["candidate"],data,"2026-12-30",self.historical),
+                         {"rows":2,"shot":60,"assigned":60})
+
     def test_visible_integer(self):
-        self.assertEqual(p.strict_integer("1 234 (2 345)"),1234)
+        self.assertEqual(p.strict_integer("1 234 (2 345)"),2345)
         self.assertEqual(p.strict_integer("0 (0)"),0)
-        for value in ("-", "", "1,000", "1.5", "-1", "1 00", None):
+        for value in ("-", "", "1,000", "1.5", "-1", "1 00", "60", "60 (-)", None):
             with self.subTest(value=value),self.assertRaises(p.ReviewAreaError):
                 p.strict_integer(value)
 

@@ -28,10 +28,16 @@ SELECTOR_STAGES = ("REPORT_SELECT", "COUNTY_SELECT", "AREA_SELECT", "BOUNDARY_SE
 
 
 def strict_integer(cell):
-    # A displayed comparison is not part of the current aggregate.
-    if not isinstance(cell,str) or not re.fullmatch(r"(?:[0-9]+|[0-9]{1,3}(?:[ \u00a0\u202f][0-9]{3})+)(?: \((?:[0-9]+|[0-9]{1,3}(?:[ \u00a0\u202f][0-9]{3})+)\))?", cell):
-        raise ReviewAreaError("Missing or invalid visible count")
-    return int(re.sub(r"[ \u00a0\u202f]", "", cell.split(" (")[0]))
+    """The portal's parenthetical total, not the leading display value.
+
+    The retained national runbook documents different meanings of the two
+    values. Require an explicit pair; an absent total or altered layout is HOLD.
+    """
+    integer = r"(?:[0-9]+|[0-9]{1,3}(?:[ \u00a0\u202f][0-9]{3})+)"
+    match = re.fullmatch(rf"{integer} \(({integer})\)", cell) if isinstance(cell, str) else None
+    if match is None:
+        raise ReviewAreaError("Missing or invalid visible parenthetical total")
+    return int(re.sub(r"[ \u00a0\u202f]", "", match.group(1)))
 
 
 def report_parity(item, record, day, reference):
