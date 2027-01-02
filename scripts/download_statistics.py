@@ -16,6 +16,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+try:
+    from scripts.discover_national_areas import select_exact_window, require_selected_option
+except ModuleNotFoundError:  # Direct execution.
+    from discover_national_areas import select_exact_window, require_selected_option
+
 
 URL = "https://algdata-apps.lansstyrelsen.se/algdata-apps-stat/"
 COUNTY_NAME = "Västerbottens län"
@@ -231,7 +236,10 @@ async def main() -> int:
     parser.add_argument("--afo-name", default=AFO_NAME)
     parser.add_argument("--boundary-mode", choices=("current", "historical"), default="current")
     parser.add_argument("--report-id", default=REPORT_ID)
+    parser.add_argument("--exact-season", action="store_true", help="Require the same exact start/end season and readback before report request")
     args = parser.parse_args()
+    if args.exact_season and args.from_year != args.to_year:
+        parser.error("--exact-season requires the same start and end season")
 
     output_dir = args.out.resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -317,15 +325,19 @@ async def main() -> int:
 
             from_select = page.locator("select").nth(3)
             to_select = page.locator("select").nth(4)
-            await choose_by_label(from_select, args.from_year)
-            selected_year_to = await choose_available_end_year(
-                to_select, args.to_year, args.from_year
-            )
-            if selected_year_to != args.to_year:
-                errors.append(
-                    f"Requested end year {args.to_year} was disabled by the portal; "
-                    f"using latest permitted year {selected_year_to}"
+            if args.exact_season:
+                start_choice, end_choice = await select_exact_window(page, from_select, to_select, args.from_year)
+                selected_year_to = end_choice["label"]
+            else:
+                await choose_by_label(from_select, args.from_year)
+                selected_year_to = await choose_available_end_year(
+                    to_select, args.to_year, args.from_year
                 )
+                if selected_year_to != args.to_year:
+                    errors.append(
+                        f"Requested end year {args.to_year} was disabled by the portal; "
+                        f"using latest permitted year {selected_year_to}"
+                    )
 
             # Select area last: changing years can refresh the form and clear this field.
             await page.wait_for_timeout(350)
@@ -350,6 +362,10 @@ async def main() -> int:
             report_attempts = []
             after_stats = None
             for attempt in range(1, REPORT_ATTEMPTS + 1):
+                if args.exact_season:
+                    await require_selected_option(from_select, start_choice)
+                    await require_selected_option(to_select, end_choice)
+                    await require_selected_option(area_select, area_option)
                 attempt_info = {"attempt": attempt, "response_status": None, "rendered_rows": False}
                 try:
                     async with page.expect_response(

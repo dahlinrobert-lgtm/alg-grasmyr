@@ -9,11 +9,12 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from collections import Counter
 
 try:
-    from scripts.area_identity import enrich_candidates
+    from scripts.area_identity import enrich_candidates, load_registry
 except ModuleNotFoundError:  # Direct execution as: python scripts/run_geographic_pilot.py
-    from area_identity import enrich_candidates
+    from area_identity import enrich_candidates, load_registry
 
 DEFAULT_COUNTIES = [
     "Norrbottens län",
@@ -106,6 +107,46 @@ def select_candidates(
     return selected, missing, collisions
 
 
+def select_registered_cohort(
+    catalog_path: Path, counties: list[str], season: str, areas_per_county: int,
+    registry_path: Path | None = None,
+) -> list[dict]:
+    """The daily history follows exactly the existing registered primary IDs.
+
+    A future-season row, missing area, duplicate observation or changed county
+    is not permission to select another area. The generic discovery sample is
+    deliberately kept separate from this fixed daily cohort.
+    """
+    registry = load_registry(registry_path)
+    expected_counts = Counter({county: areas_per_county for county in counties})
+    if (areas_per_county < 1 or not counties or len(counties) != len(set(counties))
+            or Counter(x.get("county") for x in registry.values()) != expected_counts
+            or set(registry) & EXCLUDED_AREA_IDS):
+        raise ValueError("Registered cohort does not match the requested exact county scope")
+    observations = {portal_id: [] for portal_id in registry}
+    with catalog_path.open("r", encoding="utf-8-sig", newline="") as handle:
+        for row in csv.DictReader(handle, delimiter=";"):
+            portal_id = row.get("area_portal_id")
+            if (portal_id in observations and row.get("boundary_mode") == "current"
+                    and row.get("from_year") == season and row.get("to_year") == season):
+                observations[portal_id].append(row)
+    missing = sorted(i for i, rows in observations.items() if not rows)
+    duplicate = sorted(i for i, rows in observations.items() if len(rows) > 1)
+    if missing or duplicate:
+        raise ValueError(f"Registered cohort incomplete for {season}: missing={missing}; duplicate={duplicate}")
+    selected = [rows[0] for rows in observations.values()]
+    for row in selected:
+        identity = registry[row["area_portal_id"]]
+        if (row.get("county") != identity.get("county") or not row.get("afo_name")
+                or (identity.get("afo_name") and row["afo_name"] != identity["afo_name"])):
+            raise ValueError(f"{row['area_portal_id']}: registered county/AFO mismatch")
+    selected.sort(key=lambda row: (
+        counties.index(row["county"]), row["afo_name"].casefold(),
+        (row.get("area_name") or "").casefold(), row["area_portal_id"],
+    ))
+    return enrich_candidates(selected, registry_path)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--catalog", type=Path, default=Path("data/national_area_catalog/national_area_catalog.csv"))
@@ -114,12 +155,29 @@ def main() -> int:
     parser.add_argument("--min-end-year", type=int, default=2026, help="Minimum end-season start year; defaults to the 2026/2027 season")
     parser.add_argument("--areas-per-county", type=int, default=5, help="Maximum areas sampled per county, spread across AFOs first")
     parser.add_argument("--report-id", default="4")
+    parser.add_argument("--registered-cohort", action="store_true", help="Require the exact registered daily cohort and exact season")
     args = parser.parse_args()
 
-    candidates, missing, collisions = select_candidates(args.catalog, args.counties, args.min_end_year, args.areas_per_county)
-    # Only entities already reviewed into the repository registry may enter the daily pilot.
-    candidates = enrich_candidates(candidates)
     args.out.mkdir(parents=True, exist_ok=True)
+    try:
+        if args.registered_cohort:
+            if args.min_end_year < 1 or args.report_id != "4":
+                raise ValueError("Registered cohort requires explicit season and report 4")
+            season = f"{args.min_end_year}/{args.min_end_year + 1}"
+            candidates = select_registered_cohort(args.catalog, args.counties, season, args.areas_per_county)
+            missing, collisions = [], []
+        else:
+            candidates, missing, collisions = select_candidates(args.catalog, args.counties, args.min_end_year, args.areas_per_county)
+            candidates = enrich_candidates(candidates)
+    except ValueError as exc:
+        # Distinguish an incomplete cohort from an empty statistics report.
+        # Fail before any report download and preserve diagnostics for the artifact.
+        (args.out / "selection_failure.json").write_text(
+            json.dumps({"status": "HOLD", "reason": str(exc), "statistics_downloads": 0},
+                       ensure_ascii=False, indent=2) + "\n", encoding="utf-8",
+        )
+        print(str(exc), file=sys.stderr)
+        return 1
     (args.out / "selected_candidates.json").write_text(
         json.dumps({"counties_requested": args.counties, "missing_counties": missing,
                     "min_end_year": args.min_end_year, "areas_per_county": args.areas_per_county,
@@ -144,6 +202,8 @@ def main() -> int:
             "--boundary-mode", "current",
             "--report-id", args.report_id,
         ]
+        if args.registered_cohort:
+            command.append("--exact-season")
         completed = subprocess.run(command, text=True, capture_output=True)
         report_path = target / "download-report.json"
         report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.exists() else {}
