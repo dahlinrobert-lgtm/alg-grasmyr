@@ -1,9 +1,12 @@
 import csv
+import json
+from unittest.mock import patch
 import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.run_geographic_pilot import select_candidates
+from scripts.run_geographic_pilot import select_candidates, select_registered_cohort, main
+from scripts.area_identity import candidate_area_key
 
 
 class GeographicPilotTests(unittest.TestCase):
@@ -127,6 +130,97 @@ class GeographicPilotTests(unittest.TestCase):
             self.assertEqual(missing, [])
             self.assertEqual(len(collisions), 1)
             self.assertEqual(collisions[0]["already_assigned_county"], "Jämtlands län")
+
+
+class RegisteredCohortTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.catalog = self.root / "catalog.csv"
+        self.registry = self.root / "registry.json"
+        self.season = "2026/2027"
+        self.counties = ["Test län", "Annat län"]
+        self.rows = [
+            {"county": county, "afo_name": f"ÄFO {index}", "boundary_mode": "current",
+             "from_year": self.season, "to_year": self.season, "area_portal_id": str(index),
+             "area_display_id": f"01-02-03-{index:03d}-A", "area_name": f"Area {index}"}
+            for index, county in enumerate(self.counties, 1)
+        ]
+        self.registry.write_text(json.dumps({"schema_version": 2, "areas": [
+            {"area_id": i, "area_uid": f"ALG-AREA-{i:06d}", "area_key": candidate_area_key(row),
+             "county": row["county"], "afo_name": row["afo_name"],
+             "source_identifiers": {"portal_area_id": row["area_portal_id"],
+                                    "official_display_id": row["area_display_id"]}}
+            for i, row in enumerate(self.rows, 1)
+        ]}), encoding="utf-8")
+
+    def write_catalog(self, rows):
+        with self.catalog.open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=list(self.rows[0]), delimiter=";")
+            writer.writeheader()
+            writer.writerows(rows)
+
+    def select(self):
+        return select_registered_cohort(self.catalog, self.counties, self.season, 1, self.registry)
+
+    def test_registered_cohort_preserves_ids_despite_future_and_unregistered_candidates(self):
+        future = {**self.rows[0], "from_year": "2027/2028", "to_year": "2027/2028"}
+        other = {**self.rows[0], "area_portal_id": "3", "area_name": "AAA replacement"}
+        self.write_catalog([other, future, *reversed(self.rows)])
+        selected = self.select()
+        self.assertEqual([x["area_portal_id"] for x in selected], ["1", "2"])
+        self.assertEqual([x["area_uid"] for x in selected], ["ALG-AREA-000001", "ALG-AREA-000002"])
+
+    def test_missing_registered_id_is_not_replaced(self):
+        self.write_catalog([{**self.rows[0], "area_portal_id": "3"}, self.rows[1]])
+        with self.assertRaisesRegex(ValueError, "missing=.*1"):
+            self.select()
+
+    def test_future_or_historical_only_is_not_current_coverage(self):
+        for row in (
+            {**self.rows[0], "from_year": "2027/2028", "to_year": "2027/2028"},
+            {**self.rows[0], "from_year": "2025/2026"},
+            {**self.rows[0], "boundary_mode": "historical"},
+        ):
+            with self.subTest(row=row):
+                self.write_catalog([row, self.rows[1]])
+                with self.assertRaisesRegex(ValueError, "missing=.*1"):
+                    self.select()
+
+    def test_duplicate_and_wrong_county_or_afo_fail_closed(self):
+        for rows, reason in (
+            ([*self.rows, self.rows[0]], "duplicate=.*1"),
+            ([{**self.rows[0], "county": "Annat län"}, self.rows[1]], "county/AFO mismatch"),
+            ([{**self.rows[0], "afo_name": "Another AFO"}, self.rows[1]], "county/AFO mismatch"),
+            ([{**self.rows[0], "area_display_id": "01-02-03-999-A"}, self.rows[1]], "official display ID changed"),
+        ):
+            with self.subTest(reason=reason):
+                self.write_catalog(rows)
+                with self.assertRaisesRegex(ValueError, reason):
+                    self.select()
+
+    def test_scope_must_equal_registry_not_a_smaller_success(self):
+        self.write_catalog(self.rows)
+        with self.assertRaisesRegex(ValueError, "exact county scope"):
+            select_registered_cohort(self.catalog, self.counties, self.season, 2, self.registry)
+
+    def test_cli_hold_is_before_any_downloader_and_writes_diagnostic(self):
+        self.write_catalog([self.rows[1]])
+        output = self.root / "out"
+        before = self.registry.read_bytes()
+        with patch("sys.argv", ["pilot", "--registered-cohort", "--catalog", str(self.catalog),
+                                "--out", str(output), "--counties", *self.counties,
+                                "--min-end-year", "2026", "--areas-per-county", "1"]), \
+                patch("scripts.area_identity.DEFAULT_REGISTRY", self.registry), \
+                patch("scripts.run_geographic_pilot.subprocess.run") as download:
+            self.assertEqual(main(), 1)
+            download.assert_not_called()
+        report = json.loads((output / "selection_failure.json").read_text())
+        self.assertEqual(report["status"], "HOLD")
+        self.assertEqual(report["statistics_downloads"], 0)
+        self.assertFalse((output / "pilot_summary.json").exists())
+        self.assertEqual(self.registry.read_bytes(), before)
 
 
 if __name__ == "__main__":

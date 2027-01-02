@@ -1,10 +1,7 @@
 name: Check historical area changes 2009-2013
 
 on:
-  push:
-    paths:
-      - ".github/workflows/check-critical-legacy-area-history.yml"
-      - "scripts/download_statistics.py"
+  # Historical live data collection must be explicitly dispatched.
   workflow_dispatch:
 
 permissions:

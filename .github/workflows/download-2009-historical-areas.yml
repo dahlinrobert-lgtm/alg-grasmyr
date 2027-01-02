@@ -1,10 +1,7 @@
 name: Download 2009/2010 historical area rows
 
 on:
-  push:
-    paths:
-      - ".github/workflows/download-2009-historical-areas.yml"
-      - "scripts/download_statistics.py"
+  # Historical live data collection must be explicitly dispatched.
   workflow_dispatch:
 
 permissions:

@@ -70,3 +70,17 @@ Workflowen `Daily regional Älgdata pilot snapshots` körs dagligen och håller 
 Endast en komplett pilot med exakt en rapporterad rad per valt område, 2026/2027, aktuellt gränsläge, korrekta portalidentiteter och utan portal-/ID-fel får arkiveras. Ofullständiga körningar stoppas före arkivering. Daterade filer skrivs aldrig över: identiskt innehåll samma dag är idempotent, men ändrat innehåll på samma datum ger fel i stället för att historiken ersätts.
 
 Varje metadatafil innehåller SHA-256, län, ÄFO, områdeskoder, portal-ID, jaktår, slutrapporteringsstatus, föregående snapshot och fältvisa skillnader. Ändringar av kumulativa avskjutningsvärden ska tolkas som förändringar i portalens registrerade rapportering, inte som exakta fälldatum. Historiken är en separat pilotserie och blandas inte med Hörneåns befintliga produktions-/pilotserie.
+
+## 2027-01-02 – Incident REGIONAL-SEASON-COHORT-001
+
+Den dagliga arkivserien är fast på 2026/2027 och 30 registrerade identiteter.
+Se [incidentanalysen](REGIONAL_SEASON_COHORT_INCIDENT_2027-01-02.md).
+Den föreslagna dagliga vägen väljer uttryckligen 2026/2027 i båda årsväljarna,
+kontrollerar avlästa värden/etiketter och kräver exakt befintligt registrerat
+urval före första rapporthämtning. Saknade/ändrade områden blir HOLD, aldrig
+automatiska ersättare, nya identiteter eller borttagningar. Rapporthämtaren
+kontrollerar dessutom samma säsong och områdesval innan varje rapportförsök.
+Det generiska katalog-/provtagnings-API:t behåller tidigare standardbeteende.
+Den separata geografiska liveprovet blir endast manuellt för att undvika
+oavsiktliga källanrop vid kodpushar; daglig schematid och storlek oförändrade.
+Källans tillgänglighet för 2026/2027 efter årsskiftet återstår att verifiera.

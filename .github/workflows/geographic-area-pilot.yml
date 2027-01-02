@@ -1,17 +1,7 @@
 name: Geographic Älgdata pilot
 
 on:
-  push:
-    paths:
-      - "scripts/run_geographic_pilot.py"
-      - "scripts/validate_geographic_pilot.py"
-      - "scripts/download_statistics.py"
-      - "scripts/discover_national_areas.py"
-      - "tests/test_current_season_pilot.py"
-      - "tests/test_geographic_pilot.py"
-      - "tests/test_geographic_pilot_validation.py"
-      - "data/national_area_catalog/**"
-      - ".github/workflows/geographic-area-pilot.yml"
+  # Source requests must be explicitly dispatched, never caused by code/test pushes.
   workflow_dispatch:
     inputs:
       counties:
